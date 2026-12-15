@@ -134,3 +134,11 @@ export async function deleteVaccination(patientId: string, id: string): Promise<
   });
   if (!res.ok && res.status !== 404) throw new Error(`Request failed: ${res.status}`);
 }
+
+export async function fetchAppointment(id: string, signal?: AbortSignal): Promise<PatientAppointment> {
+  const res = await fetch('/api/appointments', { signal });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const found = ((await res.json()) as PatientAppointment[]).find((a) => a.id === id);
+  if (!found) throw new NotFoundError('Appointment not found');
+  return found;
+}

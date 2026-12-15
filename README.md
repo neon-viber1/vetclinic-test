@@ -98,3 +98,7 @@ Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subje
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 
 Validation errors return 400 with `{error, field, message}`.
+
+## Invoice
+
+Completed appointments show an "Invoice" link (patient detail page and `/appointments/list`) that opens `/appointments/:id/invoice`; for scheduled or cancelled appointments the page only says that invoices are available for completed appointments. Staff add lines from a fixed price list (consultation 45.00, vaccination 30.00, blood test 60.00, x-ray 85.00) with a quantity. Prices are tax-inclusive: the total is the sum of quantity x unit price in EUR with two decimals and no VAT is added. The invoice shows the 21% VAT contained in the total (total x 21/121, rounded to cents) as an informational line. Invoices are computed in the browser and are not stored. The "Print" button calls the browser print dialog; a print stylesheet hides navigation and controls.
