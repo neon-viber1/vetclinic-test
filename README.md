@@ -42,6 +42,10 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Register a patient
+
+Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
+
 ## Appointments page
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
