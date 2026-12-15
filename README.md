@@ -46,6 +46,10 @@ Playwright starts the API and web app itself. The home page screenshot is saved 
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
 
+## Responsive and accessible layout
+
+The pages are checked at laptop (1366x768) and tablet (1024x768 and 768x1024) sizes: no horizontal page scroll (wide tables scroll inside their own container), touch targets of at least 44x44 px, and the six-day calendar fits at 768 px wide. Keyboard and screen-reader support: a "Skip to main content" link, one banner/main/navigation landmark, a per-page title with focus moved to the page heading on navigation, visible focus outlines, a table caption and column scopes, calendar table roles, a polite live region for the week label, and appointment blocks named with patient, reason, vet and time (the vet id is also shown as text). `e2e/responsive.spec.ts` and `e2e/accessibility.spec.ts` check this, including axe-core (WCAG 2.0/2.1 A and AA) on every page and state.
+
 ## API
 
 Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp()` leaves the store empty for tests.

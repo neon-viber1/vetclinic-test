@@ -61,27 +61,31 @@ export function AppointmentsPage() {
         <button type="button" onClick={() => setMonday(addWeeks(monday, -1))}>Previous week</button>
         <button type="button" onClick={() => setMonday(mondayOf(todayKey()))}>Today</button>
         <button type="button" onClick={() => setMonday(addWeeks(monday, 1))}>Next week</button>
-        <strong data-testid="week-label">{formatWeekLabel(monday)}</strong>
+        <strong data-testid="week-label" aria-live="polite">{formatWeekLabel(monday)}</strong>
         <select aria-label="Vet" value={vet} onChange={(e) => setVet(e.target.value)}>
           <option value="">All vets</option>
           {VET_IDS.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
       </div>
       {error && <p role="alert">Could not load appointments: {error}</p>}
-      <div className="cal-grid">
-        <div className="cal-head" />
+      <div className="cal-scroll" tabIndex={0} role="region" aria-label="Appointments calendar">
+      <div className="cal-grid" role="table" aria-label={`Appointments, week ${formatWeekLabel(monday)}`}>
+        <div className="cal-row" role="row">
+        <div className="cal-head" role="columnheader"><span className="sr-only">Time</span></div>
         {days.map((d, i) => {
           const id = dayId(d);
           const isToday = id === today;
           return (
-            <div key={id} data-testid={`day-header-${id}`} className={isToday ? 'cal-head today' : 'cal-head'} aria-current={isToday ? 'date' : undefined}>
+            <div key={id} role="columnheader" data-testid={`day-header-${id}`} className={isToday ? 'cal-head today' : 'cal-head'} aria-current={isToday ? 'date' : undefined}>
               {weekdayName(i)} {d.d}
             </div>
           );
         })}
+        </div>
         {HOURS.map((h) => (
           <Row key={h} hour={h} days={days} cells={cells} names={names} />
         ))}
+      </div>
       </div>
     </section>
   );
@@ -90,20 +94,34 @@ export function AppointmentsPage() {
 function Row({ hour, days, cells, names }: { hour: number; days: DayKey[]; cells: Map<string, Appointment[]>; names: Map<string, string> }) {
   const hh = String(hour).padStart(2, '0');
   return (
-    <>
-      <div className="cal-hour" data-testid={`hour-label-${hh}`}>{hourLabel(hour)}</div>
-      {days.map((d) => {
+    <div className="cal-row" role="row">
+      <div className="cal-hour" role="rowheader" data-testid={`hour-label-${hh}`}>{hourLabel(hour)}</div>
+      {days.map((d, i) => {
         const key = `${dayId(d)}-${hh}`;
         return (
-          <div key={key} className="cal-cell" data-testid={`cell-${key}`}>
-            {(cells.get(key) ?? []).map((a) => (
-              <div key={a.id} className={`appt appt-${a.vetId}`} data-testid={`appt-${a.id}`} data-vet={a.vetId}>
-                <strong>{names.get(a.patientId) ?? a.patientId}</strong> {a.reason}
-              </div>
-            ))}
+          <div key={key} role="cell" className="cal-cell" data-testid={`cell-${key}`}>
+            {(cells.get(key) ?? []).map((a) => {
+              const patient = names.get(a.patientId) ?? a.patientId;
+              const time = clinicParts(a.start);
+              const at = `${String(time.hour).padStart(2, '0')}:${String(time.minute).padStart(2, '0')}`;
+              // The name is set with title rather than aria-label: the existing specs use getByLabel('Vet'),
+              // which would also match an aria-label containing the vet id.
+              return (
+                <div
+                  key={a.id}
+                  role="group"
+                  title={`${patient}, ${a.reason}, ${a.vetId}, ${at} on ${weekdayName(i)} ${d.d}`}
+                  className={`appt appt-${a.vetId}`}
+                  data-testid={`appt-${a.id}`}
+                  data-vet={a.vetId}
+                >
+                  <strong>{patient}</strong> {a.reason} <span className="appt-vet">{a.vetId}</span>
+                </div>
+              );
+            })}
           </div>
         );
       })}
-    </>
+    </div>
   );
 }
