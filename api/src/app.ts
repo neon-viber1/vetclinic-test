@@ -1,7 +1,19 @@
 import Fastify from 'fastify';
+import { ownerRoutes } from './routes/owners.js';
+import { patientRoutes } from './routes/patients.js';
 
 export function buildApp() {
   const app = Fastify();
+  app.setErrorHandler((err: { statusCode?: number; message: string }, _req, reply) => {
+    const status = err.statusCode && err.statusCode < 500 ? err.statusCode : 500;
+    reply.code(status).send(
+      status === 400
+        ? { error: 'validation_error', field: 'body', message: err.message }
+        : { error: 'error', message: err.message },
+    );
+  });
   app.get('/api/health', async () => ({ status: 'ok' }));
+  ownerRoutes(app);
+  patientRoutes(app);
   return app;
 }

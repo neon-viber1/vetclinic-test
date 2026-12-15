@@ -41,3 +41,18 @@ npm run e2e
 ```
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
+
+## API
+
+Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp()` leaves the store empty for tests.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| POST | `/api/owners` | Create an owner `{name, phone?, email?}` (`name` required, `email` must be valid) |
+| POST | `/api/patients` | Create a patient `{ownerId, name, species, breed?, birthDate?, weightKg?}`; species is one of dog, cat, rabbit, bird, other; unknown `ownerId` returns 404 |
+| GET | `/api/patients?q=` | List patients; `q` is a case-insensitive substring match on patient or owner name |
+| GET | `/api/patients/:id` | Patient with embedded `owner`; 404 if unknown |
+| PUT | `/api/patients/:id` | Update a patient (same fields and validation as POST) |
+| DELETE | `/api/patients/:id` | Delete a patient (204) |
+
+Validation errors return 400 with `{error, field, message}`.
