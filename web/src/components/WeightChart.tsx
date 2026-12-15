@@ -8,7 +8,7 @@ const TICKS = 4;
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
 
 /** Rounds the padded range to a readable step so gridlines land on tidy values. */
-function niceScale(min: number, max: number) {
+export function niceScale(min: number, max: number) {
   const span = max - min || Math.max(Math.abs(max) * 0.2, 1);
   const pad = span * 0.15;
   const lo = Math.max(0, min - pad);
@@ -19,13 +19,20 @@ function niceScale(min: number, max: number) {
   const start = Math.floor(lo / step) * step;
   const end = Math.ceil(hi / step) * step;
   const ticks: number[] = [];
-  for (let v = start; v <= end + step / 2; v += step) ticks.push(v);
-  return { lo: start, hi: end, ticks };
+  for (let i = 0; start + i * step <= end + step / 2; i++) ticks.push(start + i * step);
+  return { lo: start, hi: end, ticks, step };
+}
+
+/** Label precision follows the step so every gridline shows its true value (2.5 -> "2.5", 0.25 -> "0.25"). */
+export function tickLabel(v: number, step: number): string {
+  let decimals = 0;
+  while (decimals < 4 && Math.abs(step * 10 ** decimals - Math.round(step * 10 ** decimals)) > 1e-9) decimals++;
+  return v.toFixed(decimals);
 }
 
 export function WeightChart({ points, unit }: { points: WeightPoint[]; unit: WeightUnit }) {
   const values = points.map((p) => toUnit(p.kg, unit));
-  const { lo, hi, ticks } = niceScale(Math.min(...values), Math.max(...values));
+  const { lo, hi, ticks, step } = niceScale(Math.min(...values), Math.max(...values));
   const times = points.map((p) => Date.parse(p.date));
   const t0 = Math.min(...times);
   const t1 = Math.max(...times);
@@ -39,7 +46,7 @@ export function WeightChart({ points, unit }: { points: WeightPoint[]; unit: Wei
   const showLabel = (i: number) =>
     (i === 0 || fmtDate(points[i].date) !== fmtDate(points[i - 1].date)) &&
     (points.length <= 6 || i === 0 || i === points.length - 1 || i % Math.ceil(points.length / 6) === 0);
-  const tickFmt = (v: number) => (hi - lo >= 5 ? String(Math.round(v)) : v.toFixed(1));
+  const tickFmt = (v: number) => tickLabel(v, step);
 
   return (
     <div className="weight-chart">
@@ -47,8 +54,8 @@ export function WeightChart({ points, unit }: { points: WeightPoint[]; unit: Wei
         <text x={14} y={M.top + plotH / 2} transform={`rotate(-90 14 ${M.top + plotH / 2})`} textAnchor="middle" fontSize="12" fill="#333">
           Weight ({unit})
         </text>
-        {ticks.map((v) => (
-          <g key={v} data-testid="weight-gridline">
+        {ticks.map((v, i) => (
+          <g key={i} data-testid="weight-gridline">
             <line x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} stroke="#d9d9d9" />
             <text x={M.left - 8} y={y(v) + 4} textAnchor="end" fontSize="11" fill="#333">{tickFmt(v)}</text>
           </g>
