@@ -38,6 +38,7 @@ export function PatientsPage() {
   return (
     <section>
       <h2>Patients</h2>
+      <p><Link to="/patients/new">Register new patient</Link></p>
       <input
         type="search"
         placeholder="Search patients or owners"

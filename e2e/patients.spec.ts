@@ -4,6 +4,8 @@ import { evidence } from './helpers';
 const API = '**/api/patients*';
 const search = (page: Page) => page.getByPlaceholder('Search patients or owners');
 const bodyRows = (page: Page) => page.locator('tbody tr');
+// Other specs register patients, so never assume the seed count.
+const total = async (page: Page) => ((await (await page.request.get('/api/patients')).json()) as unknown[]).length;
 
 test('nav opens /patients with the five column headers', async ({ page }) => {
   await page.goto('/');
@@ -13,17 +15,17 @@ test('nav opens /patients with the five column headers', async ({ page }) => {
   await evidence(page, '03-patients-list');
 });
 
-test('lists the 8 seeded patients from GET /api/patients with owner names', async ({ page }) => {
+test('lists all patients from GET /api/patients with owner names', async ({ page }) => {
   const resp = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/patients' && r.request().method() === 'GET');
   await page.goto('/patients');
   expect((await resp).status()).toBe(200);
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page)).toHaveCount(await total(page));
   await expect(bodyRows(page).filter({ hasText: 'Rex' })).toContainText('Alice Johnson');
 });
 
 test('search filters case-insensitively by patient and owner name', async ({ page }) => {
   await page.goto('/patients');
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page)).toHaveCount(await total(page));
   await expect(search(page)).toBeVisible();
   await search(page).fill('REX');
   await expect(bodyRows(page)).toHaveCount(1);
@@ -36,7 +38,7 @@ test('search filters case-insensitively by patient and owner name', async ({ pag
 
 test('typing is debounced to a single request', async ({ page }) => {
   await page.goto('/patients');
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page).first()).toBeVisible();
   const qs: (string | null)[] = [];
   page.on('request', (r) => {
     const u = new URL(r.url());
@@ -50,13 +52,13 @@ test('typing is debounced to a single request', async ({ page }) => {
 
 test('shows "No patients found" and no table when nothing matches, and recovers', async ({ page }) => {
   await page.goto('/patients');
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page)).toHaveCount(await total(page));
   await search(page).fill('zzzz');
   await expect(page.getByText('No patients found')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await evidence(page, '05-patients-empty');
   await search(page).fill('');
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page)).toHaveCount(await total(page));
 });
 
 test('clicking a patient name opens /patients/:id', async ({ page }) => {
@@ -75,7 +77,7 @@ test('shows Loading... while fetching', async ({ page }) => {
   await page.goto('/patients');
   await expect(page.getByText('Loading...')).toBeVisible();
   await evidence(page, '07-patients-loading');
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page).first()).toBeVisible();
   await expect(page.getByText('Loading...')).toHaveCount(0);
 });
 
@@ -87,7 +89,7 @@ test('shows an error with Retry on API failure and Retry refetches', async ({ pa
   await evidence(page, '08-patients-error');
   await page.unroute(API);
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(bodyRows(page)).toHaveCount(8);
+  await expect(bodyRows(page).first()).toBeVisible();
 });
 
 test('a slow stale response never overwrites a newer query', async ({ page }) => {

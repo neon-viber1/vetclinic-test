@@ -2,6 +2,7 @@ import { DashboardPage } from './pages/DashboardPage';
 import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
 import { PatientDetailPage } from './pages/PatientDetailPage';
+import { RegisterPatient } from './RegisterPatient';
 import { PatientsPage } from './pages/PatientsPage';
 
 import { RemindersProvider, useReminders } from './reminders';
@@ -41,6 +42,7 @@ function AppShell() {
         <Routes>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/patients" element={<PatientsPage />} />
+          <Route path="/patients/new" element={<RegisterPatient />} />
           <Route path="/patients/:id" element={<PatientDetailPage />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
         </Routes>
