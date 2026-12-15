@@ -42,6 +42,10 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Register a patient
+
+Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
+
 ## API
 
 Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp()` leaves the store empty for tests.
