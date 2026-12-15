@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import './calendar.css';
+import { AppointmentsTabs } from './AppointmentsTabs';
 import {
   FIRST_HOUR, LAST_HOUR, addDays, addWeeks, clinicParts, dayId, formatWeekLabel, hourLabel, mondayOf, todayKey, weekDays, weekdayName,
   type DayKey,
@@ -57,6 +58,7 @@ export function AppointmentsPage() {
   return (
     <section>
       <h2>Appointments</h2>
+      <AppointmentsTabs />
       <div className="cal-controls">
         <button type="button" onClick={() => setMonday(addWeeks(monday, -1))}>Previous week</button>
         <button type="button" onClick={() => setMonday(mondayOf(todayKey()))}>Today</button>

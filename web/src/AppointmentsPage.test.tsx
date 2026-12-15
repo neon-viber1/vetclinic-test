@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { AppointmentsPage } from './AppointmentsPage';
 
 const appts = [
@@ -18,7 +19,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('AppointmentsPage', () => {
   it('places blocks in clinic-time cells and hides cancelled', async () => {
-    render(<AppointmentsPage />);
+    render(<MemoryRouter><AppointmentsPage /></MemoryRouter>);
     const block = await screen.findByTestId('appt-a1');
     expect(within(screen.getByTestId('cell-2026-12-14-09')).getByTestId('appt-a1')).toBe(block);
     expect(block).toHaveTextContent('Rex');
@@ -27,14 +28,14 @@ describe('AppointmentsPage', () => {
     expect(screen.getByTestId('week-label')).toHaveTextContent('14 Dec - 19 Dec 2026');
   });
   it('filters by vet', async () => {
-    render(<AppointmentsPage />);
+    render(<MemoryRouter><AppointmentsPage /></MemoryRouter>);
     await screen.findByTestId('appt-a1');
     fireEvent.change(screen.getByLabelText('Vet'), { target: { value: 'vet-2' } });
     expect(screen.queryByTestId('appt-a1')).toBeNull();
     expect(screen.getByTestId('appt-a2')).toBeInTheDocument();
   });
   it('highlights only today', async () => {
-    render(<AppointmentsPage />);
+    render(<MemoryRouter><AppointmentsPage /></MemoryRouter>);
     await screen.findByTestId('appt-a1');
     expect(screen.getByTestId('day-header-2026-12-16')).toHaveClass('today');
     expect(document.querySelectorAll('.today')).toHaveLength(1);
