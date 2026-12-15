@@ -37,7 +37,8 @@ export function noteRoutes(app: FastifyInstance) {
     if (!note) return reply.code(404).send(notFound('id', 'note not found'));
     const r = validateNote(req.body);
     if (!r.ok) return reply.code(400).send({ error: 'validation_error', ...r.error });
-    delete note.weightKg;
+    // An omitted weightKg keeps the stored weight; an explicit null clears it.
+    if ((req.body as Record<string, unknown>).weightKg === null) delete note.weightKg;
     Object.assign(note, r.value, { updatedAt: new Date().toISOString() });
     return note;
   });

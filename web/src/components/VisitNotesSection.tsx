@@ -52,7 +52,7 @@ export function VisitNotesSection({ notes, appointments, vets, onNoteCreated, on
                 </div>
                 {editing === n.id ? (
                   <NoteForm
-                    initial={{ subjective: n.subjective, objective: n.objective, assessment: n.assessment, plan: n.plan }}
+                    initial={{ subjective: n.subjective, objective: n.objective, assessment: n.assessment, plan: n.plan, weightKg: n.weightKg }}
                     onCancel={() => setEditing(null)}
                     onSave={async (body: NoteBody) => {
                       onNoteUpdated(await updateNote(n.appointmentId, body));

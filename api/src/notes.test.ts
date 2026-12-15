@@ -173,6 +173,10 @@ describe('note weightKg', () => {
     const a = await appt();
     await post(a, { ...text, weightKg: 5 });
     expect((await put(a, { ...text, weightKg: 6 })).json().weightKg).toBe(6);
-    expect((await put(a)).json()).not.toHaveProperty('weightKg');
+    // PUT without weightKg (as the note form of older clients sends) keeps the weight
+    expect((await put(a)).json().weightKg).toBe(6);
+    expect((await notes('p1')).json()[0].weightKg).toBe(6);
+    // an explicit null clears it
+    expect((await put(a, { ...text, weightKg: null })).json()).not.toHaveProperty('weightKg');
   });
 });

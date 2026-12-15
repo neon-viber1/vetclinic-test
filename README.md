@@ -48,7 +48,7 @@ Front desk staff can register a new patient and owner at `/patients/new` (the "R
 
 ## Visit notes
 
-The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept.
+The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept. The form also has an optional "Weight (kg), optional" field (a positive number) that feeds the weight history chart; editing a note keeps its weight unless the field is emptied.
 
 ## Weight history
 
@@ -85,7 +85,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
 | POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan, weightKg?}` (201; `weightKg` is optional and must be a positive number); marks the appointment completed |
-| PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
+| PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt`. An omitted `weightKg` keeps the stored weight; `weightKg: null` clears it |
 | GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |
 | GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, calledAt, patient: {id, name}, owner: {id, name, phone, email}}` (`calledAt` is an ISO timestamp or `null`); `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
 | POST | `/api/reminders/:appointmentId/called` | Mark a reminder as called; idempotent (the first `calledAt` is kept), returns `{appointmentId, calledAt}`; 404 unknown appointment, 409 appointment not `scheduled` |

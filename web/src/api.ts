@@ -87,7 +87,7 @@ export async function fetchPatientNotes(id: string, signal?: AbortSignal): Promi
   return (await res.json()) as VisitNote[];
 }
 
-export interface NoteBody { subjective: string; objective: string; assessment: string; plan: string }
+export interface NoteBody { subjective: string; objective: string; assessment: string; plan: string; weightKg?: number | null }
 export interface PatientAppointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
 export interface Vet { id: string; name: string }
 

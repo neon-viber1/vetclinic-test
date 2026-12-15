@@ -190,3 +190,33 @@ test('at 1280x720 the chart fits without horizontal scroll', async ({ page, requ
   await page.screenshot({ path: 'e2e/screenshots/weight-history.png' });
   await shot(page, info, '09-laptop-layout');
 });
+
+test('a vet records a visit weight in the note form and editing the text keeps it', async ({ page, request }, info) => {
+  const { patient } = await createPatient(request, { country: 'US', weightKg: 10 });
+  const monday = new Date(Date.UTC(2031, 0, 6 + 7 * (weekSeq++ % 400))).toISOString().slice(0, 10);
+  const appt = await (await request.post('/api/appointments', {
+    data: { patientId: patient.id, vetId: 'vet-1', start: `${monday}T09:00:00+01:00`, durationMinutes: 30, reason: 'weigh-in' },
+  })).json();
+  await page.goto(`/patients/${patient.id}`);
+  await page.getByRole('button', { name: 'Add note for weigh-in' }).click();
+  for (const l of ['Subjective', 'Objective', 'Assessment', 'Plan']) await page.getByLabel(l, { exact: true }).fill('x');
+  await page.getByLabel('Weight (kg), optional').fill('0');
+  await expect(page.getByText('weightKg must be a positive number')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
+  await page.getByLabel('Weight (kg), optional').fill('12.5');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('region', { name: 'Weight chart' }).getByTestId('weight-point')).toHaveCount(2);
+  expect(await values(page)).toEqual(['22.0', '27.6']);
+
+  // Editing only the text keeps the weight and the chart point.
+  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await expect(page.getByLabel('Weight (kg), optional')).toHaveValue('12.5');
+  await page.getByLabel('Plan', { exact: true }).fill('new plan');
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('(edited)')).toBeVisible();
+  const notes = await (await request.get(`/api/patients/${patient.id}/notes`)).json();
+  expect(notes[0].weightKg).toBe(12.5);
+  expect(await values(page)).toEqual(['22.0', '27.6']);
+  void appt;
+  await shot(page, info, '11-note-form-weight');
+});
