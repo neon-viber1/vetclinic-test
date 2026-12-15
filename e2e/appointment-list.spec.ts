@@ -22,8 +22,10 @@ test.afterEach(async ({ page }, testInfo) => {
 let ids: Record<keyof typeof R, string>;
 test.beforeAll(async ({ playwright }) => {
   const request = await playwright.request.newContext({ baseURL: 'http://localhost:5173' });
-  const existing = (await (await request.get('/api/appointments')).json()) as { id: string; reason: string }[];
-  const find = (r: string) => existing.find((a) => a.reason === r)?.id;
+  const existing = (await (await request.get('/api/appointments')).json()) as { id: string; reason: string; status: string }[];
+  // Reuse a seed from an earlier attempt only while it is still in its intended state (afterAll cancels the scheduled ones).
+  const want: Record<string, string> = { [R.done]: 'completed', [R.cancel]: 'cancelled' };
+  const find = (r: string) => existing.find((a) => a.reason === r && a.status === (want[r] ?? 'scheduled'))?.id;
   ids = {
     overdue: find(R.overdue) ?? await seed(request, { patientId: 'patient-1', vetId: 'vet-3', start: '2026-12-14T15:00:00+01:00', reason: R.overdue }),
     future: find(R.future) ?? await seed(request, { patientId: 'patient-2', vetId: 'vet-2', start: '2026-12-18T10:00:00+01:00', reason: R.future }),
@@ -31,6 +33,16 @@ test.beforeAll(async ({ playwright }) => {
     cancel: find(R.cancel) ?? await seed(request, { patientId: 'patient-4', vetId: 'vet-1', start: '2026-12-19T09:00:00+01:00', reason: R.cancel }, 'cancelled'),
     late: find(R.late) ?? await seed(request, { patientId: 'patient-7', vetId: 'vet-1', start: '2026-12-21T08:00:00+01:00', reason: R.late }),
   };
+  await request.dispose();
+});
+
+// Scheduled seeds on future dates would otherwise stay in the shared store and count as upcoming
+// reminders (real server clock) for other specs; cancelled appointments are not reminders.
+test.afterAll(async ({ playwright }) => {
+  const request = await playwright.request.newContext({ baseURL: 'http://localhost:5173' });
+  for (const k of ['overdue', 'future', 'late'] as const) {
+    if (ids?.[k]) await request.patch(`/api/appointments/${ids[k]}/status`, { data: { status: 'cancelled' } });
+  }
   await request.dispose();
 });
 
