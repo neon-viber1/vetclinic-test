@@ -141,3 +141,16 @@ export function validateStatus(body: unknown): Result<AppointmentStatus> {
   }
   return { ok: true, value: s as AppointmentStatus };
 }
+
+const DEFAULT_REMINDER_HOURS = 48;
+const MAX_REMINDER_HOURS = 168;
+
+/** Validates the `withinHours` query value: absent or empty means 48; otherwise an integer 1-168. */
+export function validateWithinHours(raw: unknown): Result<number> {
+  if (raw === undefined || raw === '') return { ok: true, value: DEFAULT_REMINDER_HOURS };
+  const msg = `withinHours must be an integer between 1 and ${MAX_REMINDER_HOURS}`;
+  if (typeof raw !== 'string' || !/^\d+$/.test(raw)) return fail('withinHours', msg);
+  const n = Number(raw);
+  if (n < 1 || n > MAX_REMINDER_HOURS) return fail('withinHours', msg);
+  return { ok: true, value: n };
+}

@@ -58,6 +58,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments` | Create an appointment `{patientId, vetId, start, durationMinutes, reason}`; status is always `scheduled` |
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
+| GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, patient: {id, name}, owner: {id, name, phone, email}}`; `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
 
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 
