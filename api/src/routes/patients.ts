@@ -18,11 +18,10 @@ export function patientRoutes(app: FastifyInstance) {
   app.get('/api/patients', async (req) => {
     const raw = (req.query as { q?: unknown }).q;
     const q = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-    if (!q) return store.patients;
-    return store.patients.filter((p) => {
-      const owner = store.owners.find((o) => o.id === p.ownerId);
-      return p.name.toLowerCase().includes(q) || (owner?.name.toLowerCase().includes(q) ?? false);
-    });
+    const ownerName = (ownerId: string) => store.owners.find((o) => o.id === ownerId)?.name ?? null;
+    return store.patients
+      .map((p) => ({ ...p, ownerName: ownerName(p.ownerId) }))
+      .filter((p) => !q || p.name.toLowerCase().includes(q) || (p.ownerName?.toLowerCase().includes(q) ?? false));
   });
 
   app.get('/api/patients/:id', async (req, reply) => {
