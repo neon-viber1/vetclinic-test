@@ -54,7 +54,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | --- | --- | --- |
 | POST | `/api/owners` | Create an owner `{name, phone?, email?}` (`name` required, `email` must be valid) |
 | POST | `/api/patients` | Create a patient `{ownerId, name, species, breed?, birthDate?, weightKg?}`; species is one of dog, cat, rabbit, bird, other; unknown `ownerId` returns 404 |
-| GET | `/api/patients?q=` | List patients; `q` is a case-insensitive substring match on patient or owner name |
+| GET | `/api/patients?q=` | List patients (each with `ownerName`); `q` is a case-insensitive substring match on patient or owner name |
 | GET | `/api/patients/:id` | Patient with embedded `owner`; 404 if unknown |
 | PUT | `/api/patients/:id` | Update a patient (same fields and validation as POST) |
 | DELETE | `/api/patients/:id` | Delete a patient (204) |
@@ -62,6 +62,12 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments` | Create an appointment `{patientId, vetId, start, durationMinutes, reason}`; status is always `scheduled` |
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
+| POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan}` (201); marks the appointment completed |
+| PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
+| GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |
+| GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, patient: {id, name}, owner: {id, name, phone, email}}`; `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
+
+Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes.
 
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 

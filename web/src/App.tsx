@@ -1,5 +1,7 @@
 import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
+import { PatientDetailPlaceholder } from './pages/PatientDetailPlaceholder';
+import { PatientsPage } from './pages/PatientsPage';
 
 export function App() {
   return (
@@ -13,7 +15,8 @@ export function App() {
       <main>
         <Routes>
           <Route path="/" element={<p>Welcome to Paws &amp; Claws Clinic.</p>} />
-          <Route path="/patients" element={<h2>Patients (coming soon)</h2>} />
+          <Route path="/patients" element={<PatientsPage />} />
+          <Route path="/patients/:id" element={<PatientDetailPlaceholder />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
         </Routes>
       </main>
