@@ -9,6 +9,12 @@
 .appt-vet-1 { background: #1d4ed8; }
 .appt-vet-2 { background: #15803d; }
 .appt-vet-3 { background: #c2410c; }
+.dialog-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.dialog { background: #fff; padding: 1rem 1.5rem; border-radius: 8px; width: min(26rem, 92vw); max-height: 90vh; overflow: auto; }
+.dialog label { display: flex; flex-direction: column; gap: 2px; margin: 0.5rem 0; }
+.dialog label.inline { flex-direction: row; align-items: center; gap: 0.5rem; }
+.dialog .field-error { color: #b91c1c; margin: 0; font-size: 0.85rem; }
+.dialog-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 
 .appt-tabs { display: flex; gap: 0.75rem; margin: 0.25rem 0; }
 .appt-tabs a { text-decoration: none; padding: 2px 8px; border-bottom: 2px solid transparent; }

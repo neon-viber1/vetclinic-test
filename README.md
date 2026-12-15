@@ -54,6 +54,8 @@ The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
 
+The "Book appointment" button opens a dialog with a searchable patient select, vet, date, start time, a fixed 30-minute duration (shown, not editable), reason and a "Walk-in (front desk)" checkbox. Start times are offered only at :00 and :30 (08:00-17:30). A date equal to today's clinic date is rejected inline unless "Walk-in (front desk)" is ticked; this rule is enforced in the web UI only, and the API accepts any date that passes the booking rules. Server errors such as a vet conflict (409) are shown inline and keep the dialog open; on success the dialog closes and the appointment appears in the calendar without a reload.
+
 `/appointments/list` (the **List** link next to **Calendar**) lists all appointments by start in clinic time, including completed and cancelled ones, with Date, Time, Animal, Owner, Vet, Reason and Status columns. Filters combine (AND): search by animal or owner name (case-insensitive substring), vet, clinic-local day (with Clear day) and status (Any status, Needs attention, Scheduled, Completed, Cancelled). **Needs attention** means a scheduled appointment whose end (start + duration) has passed, the same definition as on the home page. **Clear filters** resets all of them; the filters are kept in the URL query string (`q`, `vet`, `day`, `status`), so they survive a reload.
 
 ## Home page
