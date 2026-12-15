@@ -1,0 +1,28 @@
+{
+  "name": "vetclinic",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "api",
+    "web",
+    "e2e"
+  ],
+  "scripts": {
+    "build": "npm run build -w api && npm run build -w web",
+    "test": "npm test -w api && npm test -w web",
+    "e2e": "playwright test",
+    "dev": "concurrently -n api,web \"npm run dev -w api\" \"npm run dev -w web\""
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.48.0",
+    "@types/node": "^20.14.0",
+    "concurrently": "^9.0.0",
+    "typescript": "^5.5.0"
+  },
+  "overrides": {
+    "cookie": "^1.1.1"
+  }
+}
