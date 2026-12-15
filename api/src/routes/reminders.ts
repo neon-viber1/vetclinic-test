@@ -24,10 +24,22 @@ export function reminderRoutes(app: FastifyInstance) {
             appointmentId: a.id,
             start: a.start,
             vetId: a.vetId,
+            calledAt: a.calledAt ?? null,
             patient: { id: patient.id, name: patient.name },
             owner: { id: owner.id, name: owner.name, phone: owner.phone ?? null, email: owner.email ?? null },
           },
         ];
       });
+  });
+
+  app.post('/api/reminders/:appointmentId/called', async (req, reply) => {
+    const { appointmentId } = req.params as { appointmentId: string };
+    const a = store.appointments.find((x) => x.id === appointmentId);
+    if (!a) return reply.code(404).send({ error: 'not_found', field: 'appointmentId', message: 'appointment not found' });
+    if (a.status !== 'scheduled') {
+      return reply.code(409).send({ error: 'conflict', field: 'status', message: 'only scheduled appointments can be marked as called' });
+    }
+    if (!a.calledAt) a.calledAt = new Date().toISOString();
+    return { appointmentId: a.id, calledAt: a.calledAt };
   });
 }

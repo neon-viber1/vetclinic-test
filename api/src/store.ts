@@ -23,6 +23,7 @@ export interface Appointment {
   durationMinutes: number;
   reason: string;
   status: AppointmentStatus;
+  calledAt?: string;
 }
 export interface VisitNote {
   id: string;

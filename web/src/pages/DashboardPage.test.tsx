@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DashboardPage } from './DashboardPage';
+import { DashboardPage as Page } from './DashboardPage';
+import { RemindersProvider } from '../reminders';
+
+const DashboardPage = () => <RemindersProvider><Page /></RemindersProvider>;
 
 const mk = (id: string, start: string, o: Record<string, unknown> = {}) =>
   ({ id, patientId: 'p1', vetId: 'vet-1', start, durationMinutes: 30, reason: `r-${id}`, status: 'scheduled', ...o });
@@ -7,6 +10,7 @@ const mk = (id: string, start: string, o: Record<string, unknown> = {}) =>
 function stub(appts: unknown[] | 'fail') {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (appts === 'fail' && url.startsWith('/api/appointments')) return { ok: false, status: 500, json: async () => ({}) };
+    if (url.startsWith('/api/reminders')) return { ok: true, json: async () => [] };
     return { ok: true, json: async () => (url.startsWith('/api/patients') ? [{ id: 'p1', name: 'Rex' }] : appts) };
   }));
 }
