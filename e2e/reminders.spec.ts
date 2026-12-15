@@ -119,7 +119,9 @@ test('AC3: nav badge counts uncalled reminders and updates without reload', asyn
   await expect(badge(page)).toHaveText(String(before - 1));
   await shot(page, '03-badge-on-appointments');
   await page.goto('/');
-  await expect(badge(page)).toHaveText(String(await enabled()));
+  // The list loads after navigation; poll instead of reading the count once.
+  await expect(badge(page)).toBeVisible();
+  await expect.poll(enabled).toBe(Number((await badge(page).textContent())!.trim()));
 });
 
 test('AC4: empty list shows "No reminders due" and no badge', async ({ page }) => {

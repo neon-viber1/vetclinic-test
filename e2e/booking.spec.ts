@@ -4,12 +4,14 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 // created here would show up in reminders/dashboard counts. Track and cancel them.
 let created: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   created = [];
-  page.on('response', async (res) => {
-    if (res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/appointments' && res.status() === 201) {
-      created.push(((await res.json()) as { id: string }).id);
-    }
+  // Record the id before the response reaches the page, so cleanup never misses a booking.
+  await page.route('**/api/appointments', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const res = await route.fetch();
+    if (res.status() === 201) created.push(((await res.json()) as { id: string }).id);
+    return route.fulfill({ response: res });
   });
 });
 
@@ -85,7 +87,7 @@ test('AC3: same-day is rejected inline without walk-in, with no API call', async
   let posts = 0;
   await page.route('**/api/appointments', (route) => {
     if (route.request().method() === 'POST') posts++;
-    return route.continue();
+    return route.fallback();
   });
   await open(page);
   await openDialog(page);
