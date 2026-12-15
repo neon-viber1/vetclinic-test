@@ -41,6 +41,21 @@ describe('BookAppointmentDialog', () => {
     expect(screen.getByRole('option', { name: 'Mia' })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: 'Rex' })).toBeNull();
   });
+  it('clears a selected patient that the search filters out, and keeps one that still matches', () => {
+    setup();
+    fireEvent.change(screen.getByTestId('book-patient'), { target: { value: 'p1' } });
+    fireEvent.change(screen.getByTestId('book-patient-search'), { target: { value: 'Re' } });
+    expect(screen.getByTestId('book-patient')).toHaveValue('p1');
+    fireEvent.change(screen.getByTestId('book-patient-search'), { target: { value: 'Mia' } });
+    expect(screen.getByTestId('book-patient')).toHaveValue('');
+    fireEvent.change(screen.getByTestId('book-vet'), { target: { value: 'vet-1' } });
+    fireEvent.change(screen.getByTestId('book-date'), { target: { value: '2026-12-17' } });
+    fireEvent.change(screen.getByTestId('book-time'), { target: { value: '09:30' } });
+    fireEvent.change(screen.getByTestId('book-reason'), { target: { value: 'Checkup' } });
+    fireEvent.click(screen.getByTestId('book-submit'));
+    expect(screen.getByText('Select a patient')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('rejects same-day without walk-in and does not call the API', () => {
     setup();
     fill('2026-12-16');

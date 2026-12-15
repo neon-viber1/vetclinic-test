@@ -28,6 +28,14 @@ export function BookAppointmentDialog({ patients, onClose, onBooked }: {
     return patients.filter((p) => p.name.toLowerCase().includes(q));
   }, [patients, search]);
 
+  // A selection hidden by the search would still be submitted, so drop it.
+  function onSearch(value: string) {
+    setSearch(value);
+    const q = value.trim().toLowerCase();
+    const selected = patients.find((p) => p.id === patientId);
+    if (selected && !selected.name.toLowerCase().includes(q)) setPatientId('');
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (pending) return;
@@ -71,7 +79,7 @@ export function BookAppointmentDialog({ patients, onClose, onBooked }: {
         <h3>Book appointment</h3>
         <form onSubmit={submit} noValidate>
           <label>Search patients
-            <input data-testid="book-patient-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input data-testid="book-patient-search" type="search" value={search} onChange={(e) => onSearch(e.target.value)} />
           </label>
           <label>Patient
             <select data-testid="book-patient" value={patientId} onChange={(e) => setPatientId(e.target.value)}>
