@@ -106,3 +106,11 @@ export const createNote = (appointmentId: string, body: NoteBody) =>
   send<VisitNote>('POST', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);
 export const updateNote = (appointmentId: string, body: NoteBody) =>
   send<VisitNote>('PUT', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);
+
+export async function fetchAppointment(id: string, signal?: AbortSignal): Promise<PatientAppointment> {
+  const res = await fetch('/api/appointments', { signal });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const found = ((await res.json()) as PatientAppointment[]).find((a) => a.id === id);
+  if (!found) throw new NotFoundError('Appointment not found');
+  return found;
+}
