@@ -49,7 +49,7 @@ export function AppointmentPanel({ appointment, patientName, onClose, onCancelle
       const res = await fetch(`/api/appointments/${appointment.id}/cancel`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ role, reason: reason.trim() || undefined, now: now.toISOString() }),
+        body: JSON.stringify({ role, reason: reason.trim() || undefined }),
       });
       if (res.ok) {
         onCancelled((await res.json()) as PanelAppointment);

@@ -30,6 +30,9 @@ async function getAppt(request: APIRequestContext, id: string) {
 
 async function open(page: Page, now: Date, role: 'Staff' | 'Client' = 'Staff') {
   await page.clock.setFixedTime(now);
+  // The API takes "now" from this header only when started with E2E_TEST_CLOCK=1 (see playwright.config.ts).
+  await page.route('**/api/appointments/*/cancel', (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-test-now': now.toISOString() } }));
   await page.goto('/appointments');
   await page.getByTestId('viewing-as').selectOption({ label: role });
 }

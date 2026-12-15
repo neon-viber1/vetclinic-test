@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { findConflict, isWithinClinicHours } from '../clinic.js';
 import { APPOINTMENT_STATUSES, VETS, newId, store, type Appointment } from '../store.js';
 import { CLIENT_MIN_NOTICE_HOURS, FREE_CANCELLATION_HOURS, hoursToStart } from '../cancellation.js';
@@ -25,7 +25,7 @@ function checkBookingRules(vetId: string, startMs: number, durationMinutes: numb
   return null;
 }
 
-export function appointmentRoutes(app: FastifyInstance) {
+export function appointmentRoutes(app: FastifyInstance, clock: (req: FastifyRequest) => number = () => Date.now()) {
   app.get('/api/vets', async () => VETS);
 
   app.post('/api/appointments', async (req, reply) => {
@@ -103,12 +103,7 @@ export function appointmentRoutes(app: FastifyInstance) {
     const role = body.role ?? 'staff';
     if (role !== 'staff' && role !== 'client') return reply.code(400).send(bad('role', 'role must be staff or client'));
     if (body.reason !== undefined && typeof body.reason !== 'string') return reply.code(400).send(bad('reason', 'reason must be a string'));
-    let nowMs = Date.now();
-    if (body.now !== undefined) {
-      const t = typeof body.now === 'string' ? parseIsoInstant(body.now) : null;
-      if (t === null) return reply.code(400).send(bad('now', 'now must be an ISO 8601 date-time with a Z or UTC offset'));
-      nowMs = t;
-    }
+    const nowMs = clock(req);
     if (appt.status !== 'scheduled') return reply.code(409).send(conflict('status', 'only a scheduled appointment can be cancelled'));
     const hours = hoursToStart(new Date(appt.start).getTime(), nowMs);
     if (role === 'client' && hours < CLIENT_MIN_NOTICE_HOURS) {

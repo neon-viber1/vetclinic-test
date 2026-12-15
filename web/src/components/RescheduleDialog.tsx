@@ -16,7 +16,7 @@ export function RescheduleDialog({ appointment, onClose, onRescheduled }: {
 }) {
   const [vetId, setVetId] = useState(appointment.vetId);
   const [date, setDate] = useState(dayId(clinicParts(appointment.start)));
-  const [time, setTime] = useState(clinicTime(appointment.start));
+  const [time, setTime] = useState(TIME_SLOTS.includes(clinicTime(appointment.start)) ? clinicTime(appointment.start) : '');
   const [walkIn, setWalkIn] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState<string | null>(null);
