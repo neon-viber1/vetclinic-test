@@ -1,3 +1,4 @@
+import { AppointmentListPage } from './AppointmentListPage';
 import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
 import { PatientDetailPlaceholder } from './pages/PatientDetailPlaceholder';
@@ -18,6 +19,7 @@ export function App() {
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/:id" element={<PatientDetailPlaceholder />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
+          <Route path="/appointments/list" element={<AppointmentListPage />} />
         </Routes>
       </main>
     </div>

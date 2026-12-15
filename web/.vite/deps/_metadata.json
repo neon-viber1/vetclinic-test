@@ -1,0 +1,40 @@
+{
+  "hash": "b6c417a7",
+  "configHash": "6ab266cf",
+  "lockfileHash": "22d5ee55",
+  "browserHash": "a11f56f1",
+  "optimized": {
+    "react": {
+      "src": "../../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "853d3a09",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "6b7b0839",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../../node_modules/react-router-dom/dist/index.js",
+      "file": "react-router-dom.js",
+      "fileHash": "12807e44",
+      "needsInterop": false
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "72344ae2",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "chunk-U6NOUCWX": {
+      "file": "chunk-U6NOUCWX.js"
+    },
+    "chunk-6A7ZG5OI": {
+      "file": "chunk-6A7ZG5OI.js"
+    }
+  }
+}
