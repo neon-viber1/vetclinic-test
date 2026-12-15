@@ -46,6 +46,10 @@ Playwright starts the API and web app itself. The home page screenshot is saved 
 
 Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
 
+## Visit notes
+
+The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept.
+
 ## Appointments page
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.

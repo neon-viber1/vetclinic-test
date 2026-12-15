@@ -2,18 +2,23 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   fetchPatient,
+  fetchPatientAppointments,
   fetchPatientNotes,
+  fetchVets,
   NotFoundError,
+  type PatientAppointment,
   type PatientDetail,
+  type Vet,
   type VisitNote,
 } from '../api';
 import { formatAge } from '../age';
+import { VisitNotesSection } from '../components/VisitNotesSection';
 
 type State =
   | { kind: 'loading' }
   | { kind: 'notFound' }
   | { kind: 'error' }
-  | { kind: 'ready'; patient: PatientDetail; notes: VisitNote[] | null };
+  | { kind: 'ready'; patient: PatientDetail; notes: VisitNote[] | null; appointments: PatientAppointment[]; vets: Vet[] };
 
 const dash = '—';
 
@@ -40,9 +45,17 @@ export function PatientDetailPage() {
         if (ctrl.signal.aborted) throw e;
         return null; // history unavailable; the rest of the page still renders
       }),
+      fetchPatientAppointments(id, ctrl.signal).catch((e) => {
+        if (ctrl.signal.aborted) throw e;
+        return [] as PatientAppointment[];
+      }),
+      fetchVets(ctrl.signal).catch((e) => {
+        if (ctrl.signal.aborted) throw e;
+        return [] as Vet[]; // vet ids are shown instead of names
+      }),
     ]).then(
-      ([patient, notes]) => {
-        if (!ctrl.signal.aborted) setState({ kind: 'ready', patient, notes });
+      ([patient, notes, appointments, vets]) => {
+        if (!ctrl.signal.aborted) setState({ kind: 'ready', patient, notes, appointments, vets });
       },
       (e) => {
         if (ctrl.signal.aborted) return;
@@ -73,7 +86,9 @@ export function PatientDetailPage() {
     );
   }
 
-  const { patient: p, notes } = state;
+  const { patient: p, notes, appointments, vets } = state;
+  const patch = (fn: (r: Extract<State, { kind: 'ready' }>) => Partial<Extract<State, { kind: 'ready' }>>) =>
+    setState((cur) => (cur.kind === 'ready' ? { ...cur, ...fn(cur) } : cur));
   const o = p.owner;
   return (
     <section className="patient-detail">
@@ -99,26 +114,18 @@ export function PatientDetailPage() {
           </dl>
         </section>
       </div>
-      <section aria-labelledby="history-h" className="card">
-        <h3 id="history-h">History</h3>
-        {notes === null && <p>Could not load history.</p>}
-        {notes !== null && notes.length === 0 && <p>No history recorded yet</p>}
-        {notes !== null && notes.length > 0 && (
-          <ul className="history">
-            {notes.map((n) => (
-              <li key={n.id}>
-                <strong>{new Date(n.createdAt).toLocaleDateString()}</strong>
-                <dl>
-                  <Field label="Subjective">{n.subjective}</Field>
-                  <Field label="Objective">{n.objective}</Field>
-                  <Field label="Assessment">{n.assessment}</Field>
-                  <Field label="Plan">{n.plan}</Field>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <VisitNotesSection
+        notes={notes}
+        appointments={appointments}
+        vets={vets}
+        onNoteCreated={(note) =>
+          patch((r) => ({
+            notes: [note, ...(r.notes ?? [])],
+            appointments: r.appointments.map((a) => (a.id === note.appointmentId ? { ...a, status: 'completed' } : a)),
+          }))
+        }
+        onNoteUpdated={(note) => patch((r) => ({ notes: (r.notes ?? []).map((n) => (n.id === note.id ? note : n)) }))}
+      />
     </section>
   );
 }
