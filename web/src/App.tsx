@@ -1,3 +1,4 @@
+import { AppointmentListPage } from './AppointmentListPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
@@ -45,6 +46,7 @@ function AppShell() {
           <Route path="/patients/new" element={<RegisterPatient />} />
           <Route path="/patients/:id" element={<PatientDetailPage />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
+          <Route path="/appointments/list" element={<AppointmentListPage />} />
         </Routes>
       </main>
     </div>
