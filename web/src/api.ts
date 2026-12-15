@@ -4,9 +4,9 @@ export class ApiError extends Error {
   }
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+async function send<T>(method: 'POST' | 'PUT', url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
@@ -17,6 +17,8 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   }
   return (await res.json()) as T;
 }
+
+const post = <T>(url: string, body: unknown) => send<T>('POST', url, body);
 
 export interface OwnerBody { name: string; phone?: string; email?: string; country?: string }
 export interface PatientBody {
@@ -59,6 +61,8 @@ export interface PatientDetail {
 export interface VisitNote {
   id: string;
   appointmentId: string;
+  patientId: string;
+  vetId: string;
   createdAt: string;
   updatedAt?: string;
   subjective: string;
@@ -82,3 +86,25 @@ export async function fetchPatientNotes(id: string, signal?: AbortSignal): Promi
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return (await res.json()) as VisitNote[];
 }
+
+export interface NoteBody { subjective: string; objective: string; assessment: string; plan: string }
+export interface PatientAppointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
+export interface Vet { id: string; name: string }
+
+export async function fetchPatientAppointments(patientId: string, signal?: AbortSignal): Promise<PatientAppointment[]> {
+  const res = await fetch('/api/appointments', { signal });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  const all = (await res.json()) as PatientAppointment[];
+  return all.filter((a) => a.patientId === patientId);
+}
+
+export async function fetchVets(signal?: AbortSignal): Promise<Vet[]> {
+  const res = await fetch('/api/vets', { signal });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return (await res.json()) as Vet[];
+}
+
+export const createNote = (appointmentId: string, body: NoteBody) =>
+  send<VisitNote>('POST', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);
+export const updateNote = (appointmentId: string, body: NoteBody) =>
+  send<VisitNote>('PUT', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);

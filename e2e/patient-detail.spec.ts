@@ -36,24 +36,26 @@ test('owner section shows name, phone and email', async ({ page, request }) => {
   await shot(page, '03-owner');
 });
 
-test('History section shows the empty state', async ({ page }) => {
+test('Visit notes section shows the empty state', async ({ page }) => {
+  // the shared store may hold notes written by other specs, so stub an empty list
+  await page.route('**/api/patients/patient-1/notes', (route) => route.fulfill({ json: [] }));
   await page.goto('/patients/patient-1');
-  const section = page.getByRole('region', { name: 'History' });
-  await expect(section.getByRole('heading', { name: 'History' })).toBeVisible();
-  await expect(section.getByText('No history recorded yet')).toBeVisible();
-  await shot(page, '04-history-empty');
+  const section = page.getByRole('region', { name: 'Visit notes' });
+  await expect(section.getByRole('heading', { name: 'Visit notes' })).toBeVisible();
+  await expect(section.getByText('No visit notes yet')).toBeVisible();
+  await shot(page, '04-notes-empty');
 });
 
-test('History lists visit notes when present', async ({ page }) => {
+test('Visit notes lists notes when present', async ({ page }) => {
   await page.route('**/api/patients/patient-1/notes', (route) =>
     route.fulfill({
-      json: [{ id: 'n1', appointmentId: 'a1', createdAt: '2030-01-07T09:00:00Z', subjective: 'Limping', objective: 'Swollen paw', assessment: 'Sprain', plan: 'Rest' }],
+      json: [{ id: 'n1', appointmentId: 'a1', createdAt: '2030-01-07T09:00:00Z', subjective: 'Limping', objective: 'Swollen paw', assessment: 'Sprain', plan: 'Rest', patientId: 'patient-1', vetId: 'vet-1' }],
     }),
   );
   await page.goto('/patients/patient-1');
-  const section = page.getByRole('region', { name: 'History' });
-  await expect(section).toContainText('Sprain');
-  await expect(section.getByText('No history recorded yet')).toHaveCount(0);
+  const section = page.getByRole('region', { name: 'Visit notes' });
+  await expect(section).toContainText('Plan: Rest');
+  await expect(section.getByText('No visit notes yet')).toHaveCount(0);
 });
 
 test('shows Loading... while the patient loads', async ({ page }) => {
@@ -105,7 +107,7 @@ test('direct navigation and reload render the patient', async ({ page }) => {
 test('at 1280x720 there is no horizontal scroll and all sections are visible', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/patients/patient-1');
-  for (const name of ['Patient', 'Owner', 'History']) {
+  for (const name of ['Patient', 'Owner', 'Visit notes']) {
     await expect(page.getByRole('region', { name })).toBeInViewport();
   }
   const fits = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);

@@ -174,7 +174,7 @@ test('history failure still shows the registration point', async ({ page, reques
   const { patient } = await createPatient(request, { weightKg: 10 });
   await page.route(`**/api/patients/${patient.id}/notes`, (route) => route.fulfill({ status: 500, body: 'boom' }));
   await page.goto(`/patients/${patient.id}`);
-  await expect(page.getByText('Could not load history.')).toBeVisible();
+  await expect(page.getByText('Could not load visit notes.')).toBeVisible();
   expect(await values(page)).toEqual(['10.0']);
   await shot(page, info, '08-history-failed');
 });

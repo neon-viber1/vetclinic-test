@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildWeightPoints, formatWeight, kgToLb, weightUnit } from './weight';
 
 const note = (createdAt: string, weightKg?: number) =>
-  ({ id: createdAt, appointmentId: 'a', createdAt, subjective: '', objective: '', assessment: '', plan: '', weightKg });
+  ({ id: createdAt, appointmentId: 'a', patientId: 'p', vetId: 'v', createdAt, subjective: '', objective: '', assessment: '', plan: '', weightKg });
 
 describe('weight helpers', () => {
   it('uses pounds only for US owners', () => {
