@@ -14,11 +14,11 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('PatientDetailPage', () => {
   it('renders the patient with dashes for missing fields and empty history', async () => {
-    vi.stubGlobal('fetch', vi.fn((u: string) => (u.endsWith('/notes') ? resp(200, []) : resp(200, patient))));
+    vi.stubGlobal('fetch', vi.fn((u: string) => (u.endsWith('/notes') || u.endsWith('/appointments') || u.endsWith('/vets') ? resp(200, []) : resp(200, patient))));
     show();
     expect(screen.getByText('Loading...')).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Rex' })).toBeInTheDocument();
-    expect(screen.getByText('No history recorded yet')).toBeInTheDocument();
+    expect(screen.getByText('No visit notes yet')).toBeInTheDocument();
     expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
   });
   it('shows not found on 404', async () => {

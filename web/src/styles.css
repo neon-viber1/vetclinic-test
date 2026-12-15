@@ -11,3 +11,10 @@ fieldset { margin-bottom: 1rem; }
 .error { color: #b00020; margin: 0.25rem 0 0; }
 .confirmation { padding: 0.75rem; border: 1px solid #2e7d32; background: #e8f5e9; max-width: 32rem; }
 input[aria-invalid='true'], select[aria-invalid='true'] { border: 2px solid #b00020; }
+.note-head { margin-bottom: 0.25rem; }
+.edited-label { font-style: italic; color: #555; }
+.note-label { font-weight: bold; }
+.note-form textarea { width: 100%; max-width: 40rem; box-sizing: border-box; }
+.note-form .field { max-width: 40rem; }
+.counter { font-size: 0.8rem; color: #555; align-self: flex-end; }
+.counter.error { color: #b00020; }
