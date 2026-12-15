@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { RemindersCard } from '../components/RemindersCard';
 import { clinicParts, dayId, todayKey } from '../calendar';
 
 interface Appointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
@@ -59,6 +60,7 @@ export function DashboardPage() {
       </div>
       {error && <p role="alert">Could not load schedule: {error}</p>}
       <p data-testid="schedule-summary">{items.length} appointments today, {upcoming.length} upcoming</p>
+      <RemindersCard />
       <section data-testid="today-schedule">
         <h2>Today&apos;s schedule</h2>
         {items.length === 0 ? (
