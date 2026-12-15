@@ -106,3 +106,31 @@ export const createNote = (appointmentId: string, body: NoteBody) =>
   send<VisitNote>('POST', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);
 export const updateNote = (appointmentId: string, body: NoteBody) =>
   send<VisitNote>('PUT', `/api/appointments/${encodeURIComponent(appointmentId)}/note`, body);
+
+export interface Vaccination {
+  id: string;
+  patientId: string;
+  vaccine: string;
+  givenDate: string;
+  nextDueDate?: string;
+  vetId?: string;
+  notes?: string;
+  overdue: boolean;
+}
+export interface VaccinationBody { vaccine: string; givenDate: string; nextDueDate?: string; notes?: string }
+
+export async function fetchVaccinations(patientId: string, signal?: AbortSignal): Promise<Vaccination[]> {
+  const res = await fetch(`/api/patients/${encodeURIComponent(patientId)}/vaccinations`, { signal });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return (await res.json()) as Vaccination[];
+}
+
+export const createVaccination = (patientId: string, body: VaccinationBody) =>
+  send<Vaccination>('POST', `/api/patients/${encodeURIComponent(patientId)}/vaccinations`, body);
+
+export async function deleteVaccination(patientId: string, id: string): Promise<void> {
+  const res = await fetch(`/api/patients/${encodeURIComponent(patientId)}/vaccinations/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`Request failed: ${res.status}`);
+}

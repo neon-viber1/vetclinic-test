@@ -50,6 +50,10 @@ Front desk staff can register a new patient and owner at `/patients/new` (the "R
 
 The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept.
 
+## Vaccination records
+
+The patient detail page has a "Vaccinations" section listing Vaccine, Given, Next due, Status and Notes, sorted by next due date ascending (records without one last), so overdue records come first. A vaccination is **Overdue** when its next due date is before today's clinic date (Europe/Amsterdam) and no newer record (later given date) of the same vaccine exists for that patient; vaccine names are compared case-insensitively. Due today, future and no-due-date records are not overdue. Overdue rows are shown in red with the text "Overdue", and a "<n> overdue" summary appears when n > 0. The form validates inline with the API messages; each row has a Delete button. Dates are plain `YYYY-MM-DD` calendar dates.
+
 ## Appointments page
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
@@ -83,10 +87,13 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan}` (201); marks the appointment completed |
 | PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
 | GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |
+| POST | `/api/patients/:id/vaccinations` | Record a vaccination `{vaccine, givenDate, nextDueDate?, vetId?, notes?}` (201, with computed `overdue`); `givenDate` is a real `YYYY-MM-DD` date not after today's clinic date, `nextDueDate` not before `givenDate`; 400 validation, 404 unknown patient |
+| GET | `/api/patients/:id/vaccinations` | Vaccinations of a patient sorted by `nextDueDate` ascending (none last), then `givenDate` descending, each with an `overdue` boolean; 404 unknown patient |
+| DELETE | `/api/patients/:id/vaccinations/:vaccinationId` | Delete a vaccination (204); 404 unknown patient or record |
 | GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, calledAt, patient: {id, name}, owner: {id, name, phone, email}}` (`calledAt` is an ISO timestamp or `null`); `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
 | POST | `/api/reminders/:appointmentId/called` | Mark a reminder as called; idempotent (the first `calledAt` is kept), returns `{appointmentId, calledAt}`; 404 unknown appointment, 409 appointment not `scheduled` |
 
-Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes.
+Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes and vaccinations.
 
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 
