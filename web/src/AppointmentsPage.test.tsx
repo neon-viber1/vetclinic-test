@@ -1,0 +1,42 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { AppointmentsPage } from './AppointmentsPage';
+
+const appts = [
+  { id: 'a1', patientId: 'p1', vetId: 'vet-1', start: '2026-12-14T08:00:00Z', durationMinutes: 30, reason: 'Checkup', status: 'scheduled' },
+  { id: 'a2', patientId: 'p1', vetId: 'vet-2', start: '2026-12-15T09:00:00Z', durationMinutes: 30, reason: 'Vaccine', status: 'scheduled' },
+  { id: 'a3', patientId: 'p1', vetId: 'vet-1', start: '2026-12-15T11:00:00Z', durationMinutes: 30, reason: 'Gone', status: 'cancelled' },
+];
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T10:00:00+01:00') });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+    ok: true,
+    json: async () => (url.startsWith('/api/patients') ? [{ id: 'p1', name: 'Rex' }] : appts),
+  })));
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe('AppointmentsPage', () => {
+  it('places blocks in clinic-time cells and hides cancelled', async () => {
+    render(<AppointmentsPage />);
+    const block = await screen.findByTestId('appt-a1');
+    expect(within(screen.getByTestId('cell-2026-12-14-09')).getByTestId('appt-a1')).toBe(block);
+    expect(block).toHaveTextContent('Rex');
+    expect(block).toHaveTextContent('Checkup');
+    expect(screen.queryByText(/Gone/)).toBeNull();
+    expect(screen.getByTestId('week-label')).toHaveTextContent('14 Dec - 19 Dec 2026');
+  });
+  it('filters by vet', async () => {
+    render(<AppointmentsPage />);
+    await screen.findByTestId('appt-a1');
+    fireEvent.change(screen.getByLabelText('Vet'), { target: { value: 'vet-2' } });
+    expect(screen.queryByTestId('appt-a1')).toBeNull();
+    expect(screen.getByTestId('appt-a2')).toBeInTheDocument();
+  });
+  it('highlights only today', async () => {
+    render(<AppointmentsPage />);
+    await screen.findByTestId('appt-a1');
+    expect(screen.getByTestId('day-header-2026-12-16')).toHaveClass('today');
+    expect(document.querySelectorAll('.today')).toHaveLength(1);
+  });
+});

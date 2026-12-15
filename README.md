@@ -42,6 +42,10 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Appointments page
+
+`/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
+
 ## API
 
 Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp()` leaves the store empty for tests.

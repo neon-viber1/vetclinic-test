@@ -1,0 +1,11 @@
+.cal-controls { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.cal-grid { display: grid; grid-template-columns: 4rem repeat(6, minmax(0, 1fr)); border-top: 1px solid #ccc; border-left: 1px solid #ccc; }
+.cal-grid > div { border-right: 1px solid #ccc; border-bottom: 1px solid #ccc; padding: 2px; }
+.cal-head { text-align: center; font-weight: 600; background: #f3f4f6; }
+.cal-head.today { background: #fde68a; border-bottom: 3px solid #b45309; }
+.cal-hour { font-size: 0.8rem; color: #555; }
+.cal-cell { min-height: 3.5rem; display: flex; flex-direction: column; gap: 2px; }
+.appt { color: #fff; border-radius: 4px; padding: 2px 4px; font-size: 0.8rem; overflow: hidden; }
+.appt-vet-1 { background: #1d4ed8; }
+.appt-vet-2 { background: #15803d; }
+.appt-vet-3 { background: #c2410c; }

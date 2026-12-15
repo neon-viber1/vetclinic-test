@@ -1,3 +1,4 @@
+import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
 
 export function App() {
@@ -13,7 +14,7 @@ export function App() {
         <Routes>
           <Route path="/" element={<p>Welcome to Paws &amp; Claws Clinic.</p>} />
           <Route path="/patients" element={<h2>Patients (coming soon)</h2>} />
-          <Route path="/appointments" element={<h2>Appointments (coming soon)</h2>} />
+          <Route path="/appointments" element={<AppointmentsPage />} />
         </Routes>
       </main>
     </div>
