@@ -48,6 +48,11 @@ describe('GET /api/patients', () => {
   const list = async (q?: string) =>
     (await app.inject({ method: 'GET', url: '/api/patients', query: q === undefined ? {} : { q } })).json();
   it('lists all', async () => expect(await list()).toHaveLength(2));
+  it('includes ownerName', async () => {
+    const rows = await list();
+    expect(rows.map((p: { ownerName: string }) => p.ownerName)).toEqual(['Alice Smith', 'Bob Jones']);
+    expect(rows[0]).toMatchObject({ id: 'p1', ownerId: 'o1', name: 'Rex', species: 'dog' });
+  });
   it('matches patient name case-insensitively', async () => {
     expect((await list('REX')).map((p: { id: string }) => p.id)).toEqual(['p1']);
     expect((await list('isker')).map((p: { id: string }) => p.id)).toEqual(['p2']);
