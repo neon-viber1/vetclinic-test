@@ -24,6 +24,18 @@ export interface Appointment {
   reason: string;
   status: AppointmentStatus;
 }
+export interface VisitNote {
+  id: string;
+  appointmentId: string;
+  patientId: string;
+  vetId: string;
+  createdAt: string;
+  updatedAt?: string;
+  subjective: string;
+  objective: string;
+  assessment: string;
+  plan: string;
+}
 export interface Vet { id: string; name: string }
 
 export const VETS: Vet[] = [
@@ -36,6 +48,7 @@ export const store = {
   owners: [] as Owner[],
   patients: [] as Patient[],
   appointments: [] as Appointment[],
+  notes: [] as VisitNote[],
 };
 
 export function newId(): string {
@@ -46,4 +59,5 @@ export function resetStore(): void {
   store.owners.length = 0;
   store.patients.length = 0;
   store.appointments.length = 0;
+  store.notes.length = 0;
 }
