@@ -4,6 +4,7 @@ import {
   FIRST_HOUR, LAST_HOUR, addDays, addWeeks, clinicParts, dayId, formatWeekLabel, hourLabel, mondayOf, todayKey, weekDays, weekdayName,
   type DayKey,
 } from './calendar';
+import { BookAppointmentDialog } from './components/BookAppointmentDialog';
 
 interface Appointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
 interface Patient { id: string; name: string }
@@ -23,6 +24,7 @@ export function AppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [booking, setBooking] = useState(false);
   const today = dayId(todayKey());
   const days = useMemo(() => weekDays(monday), [monday]);
 
@@ -41,6 +43,13 @@ export function AppointmentsPage() {
       .catch((e: Error) => { if (!stale) setError(e.message); });
     return () => { stale = true; };
   }, [monday]);
+
+  function onBooked(a: Appointment) {
+    setBooking(false);
+    const week = mondayOf(clinicParts(a.start));
+    if (dayId(week) !== dayId(monday)) setMonday(week); // week fetch will include the new appointment
+    setAppointments((list) => (list.some((x) => x.id === a.id) ? list : [...list, a]));
+  }
 
   const names = useMemo(() => new Map(patients.map((p) => [p.id, p.name])), [patients]);
   const cells = useMemo(() => {
@@ -61,12 +70,14 @@ export function AppointmentsPage() {
         <button type="button" onClick={() => setMonday(addWeeks(monday, -1))}>Previous week</button>
         <button type="button" onClick={() => setMonday(mondayOf(todayKey()))}>Today</button>
         <button type="button" onClick={() => setMonday(addWeeks(monday, 1))}>Next week</button>
+        <button type="button" data-testid="book-appointment-button" onClick={() => setBooking(true)}>Book appointment</button>
         <strong data-testid="week-label">{formatWeekLabel(monday)}</strong>
         <select aria-label="Vet" value={vet} onChange={(e) => setVet(e.target.value)}>
           <option value="">All vets</option>
           {VET_IDS.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
       </div>
+      {booking && <BookAppointmentDialog patients={patients} onClose={() => setBooking(false)} onBooked={onBooked} />}
       {error && <p role="alert">Could not load appointments: {error}</p>}
       <div className="cal-grid">
         <div className="cal-head" />
