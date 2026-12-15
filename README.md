@@ -58,6 +58,14 @@ The "Book appointment" button opens a dialog with a searchable patient select, v
 
 `/appointments/list` (the **List** link next to **Calendar**) lists all appointments by start in clinic time, including completed and cancelled ones, with Date, Time, Animal, Owner, Vet, Reason and Status columns. Filters combine (AND): search by animal or owner name (case-insensitive substring), vet, clinic-local day (with Clear day) and status (Any status, Needs attention, Scheduled, Completed, Cancelled). **Needs attention** means a scheduled appointment whose end (start + duration) has passed, the same definition as on the home page. **Clear filters** resets all of them; the filters are kept in the URL query string (`q`, `vet`, `day`, `status`), so they survive a reload.
 
+## Cancel and reschedule
+
+The nav bar has a "Viewing as" switch (Staff or Client, default Staff, kept in `localStorage` under `viewingAs`). Clicking an appointment block on the calendar opens a details panel with patient, vet, clinic time, reason and status, and the buttons **Cancel appointment** and **Reschedule**.
+
+Cancel rules, measured from the start of the appointment: as Client, cancelling less than 2 hours ahead is blocked (exactly 2 hours is allowed); as Staff it is always allowed. Less than 24 hours ahead shows "A late-cancellation fee applies", needs no reason (it may be given) and records the fee; 24 hours or more ahead requires a non-blank reason. The Client/Staff difference is a UI/demo rule: the API only enforces it when the caller sends `role: "client"`.
+
+Reschedule opens a dialog (vet, date, start time, "Walk-in (front desk)") that applies the booking rules (clinic hours, vet overlap, same-day rule in the web UI) and keeps the appointment id. Cancel and reschedule are available from the calendar only, not from the list page.
+
 ## Home page
 
 `/` shows today's schedule (non-cancelled appointments of the current clinic day, Europe/Amsterdam, sorted by start) with a vet filter and a summary of today's and upcoming appointments. "Needs attention" lists today's `scheduled` appointments whose end (start + duration) has passed, i.e. visits that took place but were not marked completed.
@@ -80,6 +88,8 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments` | Create an appointment `{patientId, vetId, start, durationMinutes, reason}`; status is always `scheduled` |
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
+| POST | `/api/appointments/:id/cancel` | Cancel a scheduled appointment `{role?: 'staff'\|'client', reason?, now?}` (`now` is an ISO date-time that replaces the server clock when measuring the notice, default the request time). 422 `cancellation_too_late` for a client less than 2 hours before the start; 400 when `reason` is blank and the start is 24 hours or more ahead; 409 when not `scheduled`. Less than 24 hours ahead sets `lateCancellationFee: true`; the trimmed reason is stored as `cancelReason` and the time as `cancelledAt` |
+| POST | `/api/appointments/:id/reschedule` | Move a scheduled appointment `{start, vetId?}` in place (same id) with the same clinic-hours (422) and vet-overlap (409, ignoring itself) rules as booking; 404 unknown appointment or vet, 409 not `scheduled` |
 | POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan}` (201); marks the appointment completed |
 | PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
 | GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |

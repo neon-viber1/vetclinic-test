@@ -6,6 +6,7 @@ import {
   type DayKey,
 } from './calendar';
 import { BookAppointmentDialog } from './components/BookAppointmentDialog';
+import { AppointmentPanel } from './components/AppointmentPanel';
 
 interface Appointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
 interface Patient { id: string; name: string }
@@ -26,6 +27,7 @@ export function AppointmentsPage() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [booking, setBooking] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const today = dayId(todayKey());
   const days = useMemo(() => weekDays(monday), [monday]);
 
@@ -52,7 +54,20 @@ export function AppointmentsPage() {
     setAppointments((list) => (list.some((x) => x.id === a.id) ? list : [...list, a]));
   }
 
+  function onCancelled(a: Appointment) {
+    setSelectedId(null);
+    setAppointments((list) => list.map((x) => (x.id === a.id ? a : x)));
+  }
+
+  function onRescheduled(a: Appointment) {
+    setSelectedId(null);
+    const week = mondayOf(clinicParts(a.start));
+    if (dayId(week) !== dayId(monday)) setMonday(week);
+    setAppointments((list) => list.map((x) => (x.id === a.id ? a : x)));
+  }
+
   const names = useMemo(() => new Map(patients.map((p) => [p.id, p.name])), [patients]);
+  const selected = appointments.find((a) => a.id === selectedId);
   const cells = useMemo(() => {
     const map = new Map<string, Appointment[]>();
     for (const a of appointments) {
@@ -80,6 +95,16 @@ export function AppointmentsPage() {
         </select>
       </div>
       {booking && <BookAppointmentDialog patients={patients} onClose={() => setBooking(false)} onBooked={onBooked} />}
+      {selected && (
+        <AppointmentPanel
+          key={selected.id}
+          appointment={selected}
+          patientName={names.get(selected.patientId) ?? selected.patientId}
+          onClose={() => setSelectedId(null)}
+          onCancelled={onCancelled}
+          onRescheduled={onRescheduled}
+        />
+      )}
       {error && <p role="alert">Could not load appointments: {error}</p>}
       <div className="cal-grid">
         <div className="cal-head" />
@@ -93,14 +118,14 @@ export function AppointmentsPage() {
           );
         })}
         {HOURS.map((h) => (
-          <Row key={h} hour={h} days={days} cells={cells} names={names} />
+          <Row key={h} hour={h} days={days} cells={cells} names={names} onSelect={setSelectedId} />
         ))}
       </div>
     </section>
   );
 }
 
-function Row({ hour, days, cells, names }: { hour: number; days: DayKey[]; cells: Map<string, Appointment[]>; names: Map<string, string> }) {
+function Row({ hour, days, cells, names, onSelect }: { hour: number; days: DayKey[]; cells: Map<string, Appointment[]>; names: Map<string, string>; onSelect: (id: string) => void }) {
   const hh = String(hour).padStart(2, '0');
   return (
     <>
@@ -110,9 +135,9 @@ function Row({ hour, days, cells, names }: { hour: number; days: DayKey[]; cells
         return (
           <div key={key} className="cal-cell" data-testid={`cell-${key}`}>
             {(cells.get(key) ?? []).map((a) => (
-              <div key={a.id} className={`appt appt-${a.vetId}`} data-testid={`appt-${a.id}`} data-vet={a.vetId}>
+              <button type="button" key={a.id} className={`appt appt-${a.vetId}`} data-testid={`appt-${a.id}`} data-vet={a.vetId} onClick={() => onSelect(a.id)}>
                 <strong>{names.get(a.patientId) ?? a.patientId}</strong> {a.reason}
-              </div>
+              </button>
             ))}
           </div>
         );

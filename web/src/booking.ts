@@ -35,3 +35,12 @@ export function toStartIso(dateStr: string, hhmm: string): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${dateStr}T${hhmm}:00${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
+
+export const SAME_DAY_MSG = 'Same-day bookings are not allowed unless Walk-in (front desk) is ticked';
+
+/** Date rule shared by booking and rescheduling; returns an error message or null. */
+export function dateError(date: string, walkIn: boolean, now: Date = new Date()): string | null {
+  if (!date) return 'Choose a date';
+  if (isSameClinicDay(date, now) && !walkIn) return SAME_DAY_MSG;
+  return null;
+}

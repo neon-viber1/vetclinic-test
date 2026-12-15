@@ -6,6 +6,7 @@ import { PatientDetailPage } from './pages/PatientDetailPage';
 import { RegisterPatient } from './RegisterPatient';
 import { PatientsPage } from './pages/PatientsPage';
 
+import { ViewingAsProvider, ViewingAsSwitch } from './viewingAs';
 import { RemindersProvider, useReminders } from './reminders';
 
 function AppointmentsLink() {
@@ -24,9 +25,11 @@ function AppointmentsLink() {
 
 export function App() {
   return (
-    <RemindersProvider>
-      <AppShell />
-    </RemindersProvider>
+    <ViewingAsProvider>
+      <RemindersProvider>
+        <AppShell />
+      </RemindersProvider>
+    </ViewingAsProvider>
   );
 }
 
@@ -36,7 +39,7 @@ function AppShell() {
       <header>
         <h1>Paws &amp; Claws Clinic</h1>
         <nav aria-label="Main">
-          <Link to="/patients">Patients</Link> <AppointmentsLink />
+          <Link to="/patients">Patients</Link> <AppointmentsLink /> <ViewingAsSwitch />
         </nav>
       </header>
       <main>
