@@ -1,5 +1,22 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
+// The API store is shared by all specs and the server clock is real, so appointments
+// created here would show up in reminders/dashboard counts. Track and cancel them.
+let created: string[] = [];
+
+test.beforeEach(({ page }) => {
+  created = [];
+  page.on('response', async (res) => {
+    if (res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/appointments' && res.status() === 201) {
+      created.push(((await res.json()) as { id: string }).id);
+    }
+  });
+});
+
+test.afterEach(async ({ request }) => {
+  for (const id of created) await request.patch(`/api/appointments/${id}/status`, { data: { status: 'cancelled' } });
+});
+
 const NOW = new Date('2026-12-16T10:00:00+01:00'); // Wednesday
 const SHOT = process.env.TEST_CASE_SCREENSHOT_DIR ?? process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
 
@@ -27,6 +44,7 @@ async function fill(page: Page, o: { patient?: string; vet: string; date: string
 async function seed(request: APIRequestContext, vetId: string, start: string) {
   const res = await request.post('/api/appointments', { data: { patientId: 'patient-1', vetId, start, durationMinutes: 30, reason: 'e2e-seed' } });
   expect(res.status()).toBe(201);
+  created.push(((await res.json()) as { id: string }).id);
 }
 
 test('AC1: dialog opens with all fields', async ({ page }) => {
