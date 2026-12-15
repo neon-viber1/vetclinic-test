@@ -1,4 +1,4 @@
-import { store } from './store.js';
+import { store, type Vaccination } from './store.js';
 
 export const CLINIC_TIME_ZONE = 'Europe/Amsterdam';
 
@@ -30,5 +30,27 @@ export function findConflict(vetId: string, startMs: number, durationMinutes: nu
       a.status !== 'cancelled' &&
       a.id !== excludeId &&
       overlaps(startMs, durationMinutes, new Date(a.start).getTime(), a.durationMinutes),
+  );
+}
+
+/** Today's calendar date (YYYY-MM-DD) in clinic time. */
+export function todayClinicDate(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: CLINIC_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+}
+
+/**
+ * A vaccination is overdue when its next due date is before today's clinic date and no newer
+ * record of the same vaccine (case-insensitive, same patient) has been given since.
+ */
+export function isOverdue(v: Vaccination, all: Vaccination[], today: string): boolean {
+  if (!v.nextDueDate || v.nextDueDate >= today) return false;
+  const name = v.vaccine.toLowerCase();
+  return !all.some(
+    (o) => o.id !== v.id && o.patientId === v.patientId && o.vaccine.toLowerCase() === name && o.givenDate > v.givenDate,
   );
 }

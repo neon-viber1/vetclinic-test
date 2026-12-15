@@ -1,4 +1,4 @@
-import { APPOINTMENT_STATUSES, SPECIES, type AppointmentStatus, type Species } from './store.js';
+import { APPOINTMENT_STATUSES, SPECIES, VETS, type AppointmentStatus, type Species } from './store.js';
 
 export interface FieldError { field: string; message: string }
 export type Result<T> = { ok: true; value: T } | { ok: false; error: FieldError };
@@ -188,4 +188,55 @@ export function validateNote(body: unknown): Result<NoteInput> {
   if (!w.ok) return w;
   if (w.value !== undefined) out.weightKg = w.value;
   return { ok: true, value: out };
+}
+
+export interface VaccinationInput {
+  vaccine: string;
+  givenDate: string;
+  nextDueDate?: string;
+  vetId?: string;
+  notes?: string;
+}
+
+function isRealDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+
+export function validateVaccination(body: unknown, today: string): Result<VaccinationInput> {
+  if (!isObject(body)) return fail('body', 'body must be a JSON object');
+  const vaccine = reqString(body, 'vaccine');
+  if (!vaccine.ok) return vaccine;
+  if (vaccine.value.length > 100) return fail('vaccine', 'vaccine must be at most 100 characters');
+  const given = body.givenDate;
+  if (typeof given !== 'string' || !isRealDate(given)) {
+    return fail('givenDate', 'givenDate must be a valid date (YYYY-MM-DD)');
+  }
+  if (given > today) return fail('givenDate', 'givenDate must not be in the future');
+  let nextDueDate: string | undefined;
+  const next = body.nextDueDate;
+  if (!absent(next) && next !== '') {
+    if (typeof next !== 'string' || !isRealDate(next)) {
+      return fail('nextDueDate', 'nextDueDate must be a valid date (YYYY-MM-DD)');
+    }
+    if (next < given) return fail('nextDueDate', 'nextDueDate must not be before givenDate');
+    nextDueDate = next;
+  }
+  let vetId: string | undefined;
+  if (!absent(body.vetId) && body.vetId !== '') {
+    if (typeof body.vetId !== 'string' || !VETS.some((v) => v.id === body.vetId)) {
+      return fail('vetId', `vetId must be one of ${VETS.map((v) => v.id).join(', ')}`);
+    }
+    vetId = body.vetId;
+  }
+  const notes = optString(body, 'notes');
+  if (!notes.ok) return notes;
+  if (notes.value !== undefined && notes.value.length > 1000) {
+    return fail('notes', 'notes must be at most 1000 characters');
+  }
+  return {
+    ok: true,
+    value: { vaccine: vaccine.value, givenDate: given, nextDueDate, vetId, notes: notes.value || undefined },
+  };
 }

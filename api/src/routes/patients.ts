@@ -50,6 +50,7 @@ export function patientRoutes(app: FastifyInstance) {
     store.patients.splice(i, 1);
     store.appointments = store.appointments.filter((a) => a.patientId !== id);
     store.notes = store.notes.filter((n) => n.patientId !== id);
+    store.vaccinations = store.vaccinations.filter((v) => v.patientId !== id);
     return reply.code(204).send();
   });
 }

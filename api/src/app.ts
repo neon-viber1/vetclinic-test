@@ -4,6 +4,7 @@ import { patientRoutes } from './routes/patients.js';
 import { appointmentRoutes } from './routes/appointments.js';
 import { reminderRoutes } from './routes/reminders.js';
 import { noteRoutes } from './routes/notes.js';
+import { vaccinationRoutes } from './routes/vaccinations.js';
 
 export function buildApp() {
   const app = Fastify();
@@ -21,5 +22,6 @@ export function buildApp() {
   appointmentRoutes(app);
   reminderRoutes(app);
   noteRoutes(app);
+  vaccinationRoutes(app);
   return app;
 }

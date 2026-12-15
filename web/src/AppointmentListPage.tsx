@@ -116,7 +116,12 @@ export function AppointmentListPage() {
                       <td>{p?.ownerName ?? ''}</td>
                       <td>{a.vetId}</td>
                       <td>{a.reason}</td>
-                      <td>{a.status}</td>
+                      <td>
+                        {a.status}
+                        {a.status === 'completed' && (
+                          <>{' '}<Link to={`/appointments/${a.id}/invoice`}>Invoice</Link></>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}

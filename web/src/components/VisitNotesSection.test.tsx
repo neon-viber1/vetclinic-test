@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, vi } from 'vitest';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import type { PatientAppointment, VisitNote } from '../api';
 import { VisitNotesSection } from './VisitNotesSection';
 
@@ -20,6 +21,7 @@ function Harness({ notes, appointments }: { notes: VisitNote[]; appointments: Pa
   const [n, setN] = useState(notes);
   const [a, setA] = useState(appointments);
   return (
+    <MemoryRouter>
     <VisitNotesSection
       notes={n}
       appointments={a}
@@ -27,6 +29,7 @@ function Harness({ notes, appointments }: { notes: VisitNote[]; appointments: Pa
       onNoteCreated={(x) => { setN([x, ...n]); setA(a.map((q) => (q.id === x.appointmentId ? { ...q, status: 'completed' } : q))); }}
       onNoteUpdated={(x) => setN(n.map((q) => (q.id === x.id ? x : q)))}
     />
+    </MemoryRouter>
   );
 }
 
@@ -54,6 +57,7 @@ describe('VisitNotesSection', () => {
   it('offers Add note only for scheduled/completed appointments without a note', () => {
     render(<Harness notes={[note('n', 'a3')]} appointments={[appt('a1', 'scheduled'), appt('a2', 'cancelled'), appt('a3', 'completed'), appt('a4', 'completed')]} />);
     expect(screen.getAllByRole('button', { name: /Add note/ }).map((b) => b.getAttribute('aria-label'))).toEqual(['Add note for r-a1', 'Add note for r-a4']);
+    expect(screen.getAllByRole('link', { name: /Invoice for/ }).map((l) => l.getAttribute('href'))).toEqual(['/appointments/a3/invoice', '/appointments/a4/invoice']);
   });
 
   it('keeps Save disabled until all four fields have text and counts characters', async () => {

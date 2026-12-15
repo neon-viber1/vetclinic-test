@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   createNote,
   updateNote,
@@ -90,6 +91,9 @@ export function VisitNotesSection({ notes, appointments, vets, onNoteCreated, on
           return (
             <li key={a.id} data-testid="appointment-row">
               <span>{when(a.start)}</span> · <span>{a.reason}</span> · <span data-testid="appt-status">{a.status}</span>{' '}
+              {a.status === 'completed' && (
+                <Link to={`/appointments/${a.id}/invoice`} aria-label={`Invoice for ${a.reason}`}>Invoice</Link>
+              )}{' '}
               {canAdd && adding !== a.id && (
                 <button type="button" aria-label={`Add note for ${a.reason}`} onClick={() => setAdding(a.id)}>Add note</button>
               )}

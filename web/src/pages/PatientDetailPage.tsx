@@ -15,6 +15,7 @@ import { formatAge } from '../age';
 import { WeightChart } from '../components/WeightChart';
 import { buildWeightPoints, formatWeight, weightUnit } from '../weight';
 import { VisitNotesSection } from '../components/VisitNotesSection';
+import { VaccinationSection } from '../components/VaccinationSection';
 
 type State =
   | { kind: 'loading' }
@@ -134,6 +135,7 @@ export function PatientDetailPage() {
         }
         onNoteUpdated={(note) => patch((r) => ({ notes: (r.notes ?? []).map((n) => (n.id === note.id ? note : n)) }))}
       />
+      <VaccinationSection patientId={id} />
     </section>
   );
 }

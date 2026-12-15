@@ -23,3 +23,15 @@ input[aria-invalid='true'], select[aria-invalid='true'] { border: 2px solid #b00
 .note-form .field { max-width: 40rem; }
 .counter { font-size: 0.8rem; color: #555; align-self: flex-end; }
 .counter.error { color: #b00020; }
+.vacc-table { border-collapse: collapse; width: 100%; }
+.vacc-table th, .vacc-table td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #ddd; }
+.vacc-table tr.vacc-overdue { background: #fdecea; color: #b00020; font-weight: 600; }
+.vacc-status-overdue { border: 1px solid #b00020; border-radius: 4px; padding: 0 0.35rem; }
+.vacc-summary { color: #b00020; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.invoice table { border-collapse: collapse; min-width: 28rem; }
+.invoice th, .invoice td { border-bottom: 1px solid #ccc; padding: 0.3rem 0.75rem; text-align: left; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media print {
+  header, nav, .no-print { display: none !important; }
+}
