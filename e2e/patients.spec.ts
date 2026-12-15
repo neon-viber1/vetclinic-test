@@ -4,8 +4,8 @@ import { evidence } from './helpers';
 const API = '**/api/patients*';
 const search = (page: Page) => page.getByPlaceholder('Search patients or owners');
 const bodyRows = (page: Page) => page.locator('tbody tr');
-// Other specs register patients, so never assume the seed count.
-const total = async (page: Page) => ((await (await page.request.get('/api/patients')).json()) as unknown[]).length;
+// Other specs register patients concurrently, so only rely on the seeded patients (README: 8).
+const SEEDED = 8;
 
 test('nav opens /patients with the five column headers', async ({ page }) => {
   await page.goto('/');
@@ -18,21 +18,27 @@ test('nav opens /patients with the five column headers', async ({ page }) => {
 test('lists all patients from GET /api/patients with owner names', async ({ page }) => {
   const resp = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/patients' && r.request().method() === 'GET');
   await page.goto('/patients');
-  expect((await resp).status()).toBe(200);
-  await expect(bodyRows(page)).toHaveCount(await total(page));
+  const response = await resp;
+  expect(response.status()).toBe(200);
+  await expect(bodyRows(page)).toHaveCount(((await response.json()) as unknown[]).length);
   await expect(bodyRows(page).filter({ hasText: 'Rex' })).toContainText('Alice Johnson');
 });
 
 test('search filters case-insensitively by patient and owner name', async ({ page }) => {
   await page.goto('/patients');
-  await expect(bodyRows(page)).toHaveCount(await total(page));
+  await expect.poll(() => bodyRows(page).count()).toBeGreaterThanOrEqual(SEEDED);
   await expect(search(page)).toBeVisible();
+  // Other specs register patients concurrently (some named Rex), so assert on matches, not an exact count.
+  const onlyMatching = (re: RegExp) => expect.poll(async () => {
+    const texts = await bodyRows(page).allInnerTexts();
+    return texts.length > 0 && texts.every((t) => re.test(t));
+  }).toBe(true);
   await search(page).fill('REX');
-  await expect(bodyRows(page)).toHaveCount(1);
-  await expect(bodyRows(page).first()).toContainText('Rex');
+  await onlyMatching(/rex/i);
+  await expect(bodyRows(page).filter({ hasText: 'Alice Johnson' }).first()).toContainText('Rex');
   await search(page).fill('martinez');
-  await expect(bodyRows(page)).toHaveCount(1);
-  await expect(bodyRows(page).first()).toContainText('Thumper');
+  await onlyMatching(/martinez/i);
+  await expect(bodyRows(page).filter({ hasText: 'Thumper' })).toHaveCount(1);
   await evidence(page, '04-patients-search');
 });
 
@@ -52,13 +58,13 @@ test('typing is debounced to a single request', async ({ page }) => {
 
 test('shows "No patients found" and no table when nothing matches, and recovers', async ({ page }) => {
   await page.goto('/patients');
-  await expect(bodyRows(page)).toHaveCount(await total(page));
+  await expect.poll(() => bodyRows(page).count()).toBeGreaterThanOrEqual(SEEDED);
   await search(page).fill('zzzz');
   await expect(page.getByText('No patients found')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await evidence(page, '05-patients-empty');
   await search(page).fill('');
-  await expect(bodyRows(page)).toHaveCount(await total(page));
+  await expect.poll(() => bodyRows(page).count()).toBeGreaterThanOrEqual(SEEDED);
 });
 
 test('clicking a patient name opens /patients/:id', async ({ page }) => {
