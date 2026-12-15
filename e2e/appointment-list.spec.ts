@@ -33,6 +33,13 @@ test.beforeAll(async ({ playwright }) => {
     cancel: find(R.cancel) ?? await seed(request, { patientId: 'patient-4', vetId: 'vet-1', start: '2026-12-19T09:00:00+01:00', reason: R.cancel }, 'cancelled'),
     late: find(R.late) ?? await seed(request, { patientId: 'patient-7', vetId: 'vet-1', start: '2026-12-21T08:00:00+01:00', reason: R.late }),
   };
+  // The reminders endpoint and nav badge use the real server clock, which page.clock does not change.
+  // Seeds that fall inside the 48 h reminder window would count as uncalled reminders for specs running
+  // in parallel, so record them as called up front (called reminders are excluded from the badge and from
+  // the enabled "Mark as called" buttons).
+  for (const k of ['overdue', 'future', 'late'] as const) {
+    expect([200, 201]).toContain((await request.post(`/api/reminders/${ids[k]}/called`)).status());
+  }
   await request.dispose();
 });
 
