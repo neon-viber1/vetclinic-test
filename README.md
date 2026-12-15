@@ -50,7 +50,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | --- | --- | --- |
 | POST | `/api/owners` | Create an owner `{name, phone?, email?}` (`name` required, `email` must be valid) |
 | POST | `/api/patients` | Create a patient `{ownerId, name, species, breed?, birthDate?, weightKg?}`; species is one of dog, cat, rabbit, bird, other; unknown `ownerId` returns 404 |
-| GET | `/api/patients?q=` | List patients; `q` is a case-insensitive substring match on patient or owner name |
+| GET | `/api/patients?q=` | List patients (each with `ownerName`); `q` is a case-insensitive substring match on patient or owner name |
 | GET | `/api/patients/:id` | Patient with embedded `owner`; 404 if unknown |
 | PUT | `/api/patients/:id` | Update a patient (same fields and validation as POST) |
 | DELETE | `/api/patients/:id` | Delete a patient (204) |
