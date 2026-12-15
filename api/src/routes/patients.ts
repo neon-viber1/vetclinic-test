@@ -10,7 +10,7 @@ export function patientRoutes(app: FastifyInstance) {
     const r = validatePatient(req.body);
     if (!r.ok) return reply.code(400).send({ error: 'validation_error', ...r.error });
     if (!store.owners.some((o) => o.id === r.value.ownerId)) return reply.code(404).send(ownerNotFound);
-    const patient = { id: newId(), ...r.value };
+    const patient = { id: newId(), ...r.value, createdAt: new Date().toISOString() };
     store.patients.push(patient);
     return reply.code(201).send(patient);
   });

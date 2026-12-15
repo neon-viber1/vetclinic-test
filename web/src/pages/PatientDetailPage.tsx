@@ -8,6 +8,8 @@ import {
   type VisitNote,
 } from '../api';
 import { formatAge } from '../age';
+import { WeightChart } from '../components/WeightChart';
+import { buildWeightPoints, formatWeight, weightUnit } from '../weight';
 
 type State =
   | { kind: 'loading' }
@@ -75,6 +77,8 @@ export function PatientDetailPage() {
 
   const { patient: p, notes } = state;
   const o = p.owner;
+  const unit = weightUnit(o?.country);
+  const points = buildWeightPoints(p, notes);
   return (
     <section className="patient-detail">
       <p>{back}</p>
@@ -87,7 +91,7 @@ export function PatientDetailPage() {
             <Field label="Breed">{p.breed || dash}</Field>
             <Field label="Birth date">{p.birthDate || dash}</Field>
             <Field label="Age">{formatAge(p.birthDate)}</Field>
-            <Field label="Weight (kg)">{p.weightKg ?? dash}</Field>
+            <Field label={`Weight (${unit})`}>{p.weightKg === undefined ? dash : unit === 'kg' ? p.weightKg : formatWeight(p.weightKg, unit)}</Field>
           </dl>
         </section>
         <section aria-labelledby="owner-h" className="card">
@@ -99,6 +103,10 @@ export function PatientDetailPage() {
           </dl>
         </section>
       </div>
+      <section aria-label="Weight chart" className="card">
+        <h3>Weight history</h3>
+        {points.length === 0 ? <p>No weight recorded yet</p> : <WeightChart points={points} unit={unit} />}
+      </section>
       <section aria-labelledby="history-h" className="card">
         <h3 id="history-h">History</h3>
         {notes === null && <p>Could not load history.</p>}

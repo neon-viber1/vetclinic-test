@@ -18,7 +18,7 @@ async function post<T>(url: string, body: unknown): Promise<T> {
   return (await res.json()) as T;
 }
 
-export interface OwnerBody { name: string; phone?: string; email?: string }
+export interface OwnerBody { name: string; phone?: string; email?: string; country?: string }
 export interface PatientBody {
   ownerId: string; name: string; species: string; breed?: string; birthDate?: string; weightKg?: number;
 }
@@ -44,7 +44,7 @@ export async function fetchPatients(q: string, signal?: AbortSignal): Promise<Pa
   return (await res.json()) as PatientRow[];
 }
 
-export interface Owner { id: string; name: string; phone?: string; email?: string }
+export interface Owner { id: string; name: string; phone?: string; email?: string; country?: string }
 export interface PatientDetail {
   id: string;
   ownerId: string;
@@ -53,6 +53,7 @@ export interface PatientDetail {
   breed?: string;
   birthDate?: string;
   weightKg?: number;
+  createdAt: string;
   owner?: Owner;
 }
 export interface VisitNote {
@@ -64,6 +65,7 @@ export interface VisitNote {
   objective: string;
   assessment: string;
   plan: string;
+  weightKg?: number;
 }
 
 export class NotFoundError extends Error {}

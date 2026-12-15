@@ -12,7 +12,8 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const absent = (v: unknown) => v === undefined || v === null;
 
-export interface OwnerInput { name: string; phone?: string; email?: string }
+export interface OwnerInput { name: string; phone?: string; email?: string; country: string }
+export const DEFAULT_COUNTRY = 'NL';
 export interface PatientInput {
   ownerId: string;
   name: string;
@@ -46,7 +47,22 @@ export function validateOwner(body: unknown): Result<OwnerInput> {
   if (email.value !== undefined && !EMAIL.test(email.value)) {
     return fail('email', 'email must be a valid email address');
   }
-  return { ok: true, value: { name: name.value, phone: phone.value, email: email.value } };
+  let country = DEFAULT_COUNTRY;
+  if (!absent(body.country)) {
+    const c = typeof body.country === 'string' ? body.country.trim().toUpperCase() : '';
+    if (!/^[A-Z]{2}$/.test(c)) return fail('country', 'country must be a 2-letter ISO country code');
+    country = c;
+  }
+  return { ok: true, value: { name: name.value, phone: phone.value, email: email.value, country } };
+}
+
+function optWeight(b: Record<string, unknown>): Result<number | undefined> {
+  const w = b.weightKg;
+  if (absent(w)) return { ok: true, value: undefined };
+  if (typeof w !== 'number' || !Number.isFinite(w) || w <= 0) {
+    return fail('weightKg', 'weightKg must be a positive number');
+  }
+  return { ok: true, value: w };
 }
 
 export function validatePatient(body: unknown): Result<PatientInput> {
@@ -71,10 +87,8 @@ export function validatePatient(body: unknown): Result<PatientInput> {
     if (!valid) return fail('birthDate', 'birthDate must be a valid date (YYYY-MM-DD)');
     if (d.getTime() > Date.now()) return fail('birthDate', 'birthDate must not be in the future');
   }
-  const w = body.weightKg;
-  if (!absent(w) && (typeof w !== 'number' || !Number.isFinite(w) || w <= 0)) {
-    return fail('weightKg', 'weightKg must be a positive number');
-  }
+  const w = optWeight(body);
+  if (!w.ok) return w;
   return {
     ok: true,
     value: {
@@ -83,7 +97,7 @@ export function validatePatient(body: unknown): Result<PatientInput> {
       species: body.species as Species,
       breed: breed.value,
       birthDate: birth.value,
-      weightKg: absent(w) ? undefined : (w as number),
+      weightKg: w.value,
     },
   };
 }
@@ -157,7 +171,7 @@ export function validateWithinHours(raw: unknown): Result<number> {
 
 export const NOTE_FIELDS = ['subjective', 'objective', 'assessment', 'plan'] as const;
 export const NOTE_MAX_LENGTH = 4000;
-export interface NoteInput { subjective: string; objective: string; assessment: string; plan: string }
+export interface NoteInput { subjective: string; objective: string; assessment: string; plan: string; weightKg?: number }
 
 export function validateNote(body: unknown): Result<NoteInput> {
   if (!isObject(body)) return fail('body', 'body must be a JSON object');
@@ -170,5 +184,8 @@ export function validateNote(body: unknown): Result<NoteInput> {
     }
     out[f] = r.value;
   }
+  const w = optWeight(body);
+  if (!w.ok) return w;
+  if (w.value !== undefined) out.weightKg = w.value;
   return { ok: true, value: out };
 }

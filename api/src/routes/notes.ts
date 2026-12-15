@@ -37,6 +37,7 @@ export function noteRoutes(app: FastifyInstance) {
     if (!note) return reply.code(404).send(notFound('id', 'note not found'));
     const r = validateNote(req.body);
     if (!r.ok) return reply.code(400).send({ error: 'validation_error', ...r.error });
+    delete note.weightKg;
     Object.assign(note, r.value, { updatedAt: new Date().toISOString() });
     return note;
   });
