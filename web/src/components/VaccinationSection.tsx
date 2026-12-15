@@ -45,10 +45,17 @@ export function VaccinationSection({ patientId }: { patientId: string }) {
         ...(form.nextDueDate ? { nextDueDate: form.nextDueDate } : {}),
         ...(form.notes.trim() ? { notes: form.notes } : {}),
       });
-      setForm({ vaccine: '', givenDate: '', nextDueDate: '', notes: '' });
-      await refresh();
     } catch (x) {
       setErr(x instanceof ApiError ? { field: x.field, message: x.message } : { message: 'Could not save vaccination.' });
+      setBusy(false);
+      return;
+    }
+    // The record is saved: clear the form, and report a failed refresh separately so it is not re-entered.
+    setForm({ vaccine: '', givenDate: '', nextDueDate: '', notes: '' });
+    try {
+      await refresh();
+    } catch {
+      setErr({ message: 'Vaccination saved, but the list could not be refreshed. Reload to see it.' });
     } finally {
       setBusy(false);
     }
@@ -58,9 +65,14 @@ export function VaccinationSection({ patientId }: { patientId: string }) {
     setErr(null);
     try {
       await deleteVaccination(patientId, id);
-      await refresh();
     } catch {
       setErr({ message: 'Could not delete vaccination.' });
+      return;
+    }
+    try {
+      await refresh();
+    } catch {
+      setErr({ message: 'Vaccination deleted, but the list could not be refreshed. Reload to see it.' });
     }
   }
 

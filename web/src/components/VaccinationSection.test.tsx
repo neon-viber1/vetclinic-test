@@ -75,4 +75,20 @@ describe('VaccinationSection', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Delete V-a vaccination' }));
     expect(await screen.findByText('No vaccinations recorded')).toBeInTheDocument();
   });
+
+  it('does not say the save failed when the POST succeeded but the refresh fails', async () => {
+    let posted = false;
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { posted = true; return json(201, v('n')); }
+      return posted ? json(500, {}) : json(200, []);
+    }));
+    render(<VaccinationSection patientId="p1" />);
+    await screen.findByText('No vaccinations recorded');
+    await userEvent.type(screen.getByLabelText('Vaccine'), 'Rabies');
+    await userEvent.type(screen.getByLabelText('Date given'), '2020-01-01');
+    await userEvent.click(screen.getByRole('button', { name: 'Add vaccination' }));
+    expect(await screen.findByText(/Vaccination saved, but the list could not be refreshed/)).toBeInTheDocument();
+    expect(screen.queryByText('Could not save vaccination.')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Vaccine')).toHaveValue('');
+  });
 });
