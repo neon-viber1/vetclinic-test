@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { ownerRoutes } from './routes/owners.js';
 import { patientRoutes } from './routes/patients.js';
 import { appointmentRoutes } from './routes/appointments.js';
+import { noteRoutes } from './routes/notes.js';
 
 export function buildApp() {
   const app = Fastify();
@@ -17,5 +18,6 @@ export function buildApp() {
   ownerRoutes(app);
   patientRoutes(app);
   appointmentRoutes(app);
+  noteRoutes(app);
   return app;
 }

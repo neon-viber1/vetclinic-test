@@ -141,3 +141,21 @@ export function validateStatus(body: unknown): Result<AppointmentStatus> {
   }
   return { ok: true, value: s as AppointmentStatus };
 }
+
+export const NOTE_FIELDS = ['subjective', 'objective', 'assessment', 'plan'] as const;
+export const NOTE_MAX_LENGTH = 4000;
+export interface NoteInput { subjective: string; objective: string; assessment: string; plan: string }
+
+export function validateNote(body: unknown): Result<NoteInput> {
+  if (!isObject(body)) return fail('body', 'body must be a JSON object');
+  const out = {} as NoteInput;
+  for (const f of NOTE_FIELDS) {
+    const r = reqString(body, f);
+    if (!r.ok) return r;
+    if (r.value.length > NOTE_MAX_LENGTH) {
+      return fail(f, `${f} must be at most ${NOTE_MAX_LENGTH} characters`);
+    }
+    out[f] = r.value;
+  }
+  return { ok: true, value: out };
+}
