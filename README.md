@@ -48,6 +48,10 @@ Playwright starts the API and web app itself. The home page screenshot is saved 
 
 `/appointments/list` (the **List** link next to **Calendar**) lists all appointments by start in clinic time, including completed and cancelled ones, with Date, Time, Animal, Owner, Vet, Reason and Status columns. Filters combine (AND): search by animal or owner name (case-insensitive substring), vet, clinic-local day (with Clear day) and status (Any status, Needs attention, Scheduled, Completed, Cancelled). **Needs attention** means a scheduled appointment whose start has already passed. **Clear filters** resets all of them; the filters are kept in the URL query string (`q`, `vet`, `day`, `status`), so they survive a reload.
 
+## Home page
+
+`/` shows today's schedule (non-cancelled appointments of the current clinic day, Europe/Amsterdam, sorted by start) with a vet filter and a summary of today's and upcoming appointments. "Needs attention" lists today's `scheduled` appointments whose end (start + duration) has passed, i.e. visits that took place but were not marked completed.
+
 ## API
 
 Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp()` leaves the store empty for tests.

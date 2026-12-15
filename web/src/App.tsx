@@ -1,4 +1,5 @@
 import { AppointmentListPage } from './AppointmentListPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
 import { PatientDetailPlaceholder } from './pages/PatientDetailPlaceholder';
@@ -15,7 +16,7 @@ export function App() {
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<p>Welcome to Paws &amp; Claws Clinic.</p>} />
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/:id" element={<PatientDetailPlaceholder />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
