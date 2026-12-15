@@ -1,0 +1,7 @@
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.card { border: 1px solid #ccc; border-radius: 6px; padding: 0.5rem 1rem; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+.card dt { font-weight: 600; }
+.card dd { margin: 0; overflow-wrap: anywhere; }
+.history { list-style: none; padding: 0; margin: 0; }
+.history li { margin-bottom: 0.75rem; }

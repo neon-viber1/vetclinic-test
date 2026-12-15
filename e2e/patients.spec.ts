@@ -59,11 +59,11 @@ test('shows "No patients found" and no table when nothing matches, and recovers'
   await expect(bodyRows(page)).toHaveCount(8);
 });
 
-test('clicking a patient name opens /patients/:id placeholder', async ({ page }) => {
+test('clicking a patient name opens /patients/:id', async ({ page }) => {
   await page.goto('/patients');
   await page.getByRole('link', { name: 'Rex' }).click();
   await expect(page).toHaveURL(/\/patients\/patient-1$/);
-  await expect(page.getByRole('heading', { level: 2, name: /Patient details/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Rex' })).toBeVisible();
   await evidence(page, '06-patient-detail');
 });
 
