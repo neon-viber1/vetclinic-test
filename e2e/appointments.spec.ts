@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { evidence } from './helpers';
 
 const NOW = new Date('2026-12-16T10:00:00+01:00'); // Wednesday, week of 14 Dec 2026
-const SHOT = process.env.CASE_SHOT_DIR ?? '/state/artifacts/test-cases';
+const SHOT = process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
 
 async function seed(request: APIRequestContext, body: { patientId: string; vetId: string; start: string; reason: string; durationMinutes?: number }) {
   const res = await request.post('/api/appointments', { data: { durationMinutes: 30, ...body } });
