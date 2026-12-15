@@ -66,6 +66,16 @@ describe('AppointmentListPage', () => {
     set('Status', 'completed');
     expect(ids()).toEqual(['row-a4']);
   });
+  it('an in-progress appointment is not needing attention until its end has passed', async () => {
+    const inProgress = { id: 'a6', patientId: 'p1', vetId: 'vet-1', start: '2026-12-16T08:45:00Z', durationMinutes: 30, reason: 'Now', status: 'scheduled' };
+    const ended = { id: 'a7', patientId: 'p1', vetId: 'vet-1', start: '2026-12-16T08:30:00Z', durationMinutes: 30, reason: 'Just ended', status: 'scheduled' };
+    appts.push(inProgress, ended);
+    try {
+      renderPage('/appointments/list?status=attention');
+      await screen.findByTestId('row-a1');
+      expect(ids()).toEqual(['row-a1', 'row-a2', 'row-a7']);
+    } finally { appts.splice(5, 2); }
+  });
   it('combines filters, clears them and reads the URL', async () => {
     renderPage('/appointments/list?vet=vet-1&status=attention');
     await screen.findByTestId('row-a1');

@@ -69,7 +69,7 @@ export function AppointmentListPage() {
       if (needle && !((p?.name ?? '').toLowerCase().includes(needle) || (p?.ownerName ?? '').toLowerCase().includes(needle))) return false;
       if (vet && a.vetId !== vet) return false;
       if (day && dayId(clinicParts(a.start)) !== day) return false;
-      if (status === 'attention') return a.status === 'scheduled' && new Date(a.start) < now;
+      if (status === 'attention') return a.status === 'scheduled' && Date.parse(a.start) + a.durationMinutes * 60000 <= now.getTime();
       if (status && a.status !== status) return false;
       return true;
     });
