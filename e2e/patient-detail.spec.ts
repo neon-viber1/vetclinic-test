@@ -1,11 +1,7 @@
 import { expect, test } from '@playwright/test';
-import fs from 'node:fs';
+import { evidence } from './helpers';
 
-const SHOTS = '/state/artifacts/test-cases';
-async function shot(page: import('@playwright/test').Page, name: string) {
-  fs.mkdirSync(SHOTS, { recursive: true });
-  await page.screenshot({ path: `${SHOTS}/${name}.png` });
-}
+const shot = evidence;
 const PATIENT_API = '**/api/patients/patient-1';
 
 test('list click opens /patients/:id with the patient name as heading', async ({ page }) => {
