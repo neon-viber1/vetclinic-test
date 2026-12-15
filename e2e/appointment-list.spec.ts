@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { evidence } from './helpers';
 
 const NOW = new Date('2026-12-16T10:00:00+01:00');
-const SHOT = process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
+const SHOT = process.env.TEST_CASE_SCREENSHOT_DIR ?? 'test-results/case-screenshots';
 const R = { overdue: 'e2e-list-overdue', future: 'e2e-list-future', done: 'e2e-list-done', cancel: 'e2e-list-cancel', late: 'e2e-list-late' };
 
 async function seed(request: APIRequestContext, body: { patientId: string; vetId: string; start: string; reason: string }, status?: string) {
