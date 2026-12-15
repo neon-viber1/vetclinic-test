@@ -1,4 +1,4 @@
-import { SPECIES, type Species } from './store.js';
+import { APPOINTMENT_STATUSES, SPECIES, type AppointmentStatus, type Species } from './store.js';
 
 export interface FieldError { field: string; message: string }
 export type Result<T> = { ok: true; value: T } | { ok: false; error: FieldError };
@@ -86,4 +86,58 @@ export function validatePatient(body: unknown): Result<PatientInput> {
       weightKg: absent(w) ? undefined : (w as number),
     },
   };
+}
+
+export interface AppointmentInput {
+  patientId: string;
+  vetId: string;
+  start: string;
+  durationMinutes: number;
+  reason: string;
+}
+
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
+/** Parses an ISO 8601 date-time that carries an explicit Z or offset; returns epoch ms or null. */
+export function parseIsoInstant(v: unknown): number | null {
+  if (typeof v !== 'string' || !ISO_WITH_OFFSET.test(v.trim())) return null;
+  const t = new Date(v.trim()).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+export function validateAppointment(body: unknown): Result<AppointmentInput> {
+  if (!isObject(body)) return fail('body', 'body must be a JSON object');
+  const patientId = reqString(body, 'patientId');
+  if (!patientId.ok) return patientId;
+  const vetId = reqString(body, 'vetId');
+  if (!vetId.ok) return vetId;
+  const t = parseIsoInstant(body.start);
+  if (t === null) {
+    return fail('start', 'start must be an ISO 8601 date-time with a Z or UTC offset');
+  }
+  const d = body.durationMinutes;
+  if (typeof d !== 'number' || !Number.isInteger(d) || d <= 0 || d > 480) {
+    return fail('durationMinutes', 'durationMinutes must be a positive integer (at most 480)');
+  }
+  const reason = reqString(body, 'reason');
+  if (!reason.ok) return reason;
+  return {
+    ok: true,
+    value: {
+      patientId: patientId.value,
+      vetId: vetId.value,
+      start: new Date(t).toISOString(),
+      durationMinutes: d,
+      reason: reason.value,
+    },
+  };
+}
+
+export function validateStatus(body: unknown): Result<AppointmentStatus> {
+  if (!isObject(body)) return fail('body', 'body must be a JSON object');
+  const s = body.status;
+  if (typeof s !== 'string' || !(APPOINTMENT_STATUSES as readonly string[]).includes(s)) {
+    return fail('status', `status must be one of ${APPOINTMENT_STATUSES.join(', ')}`);
+  }
+  return { ok: true, value: s as AppointmentStatus };
 }

@@ -98,7 +98,15 @@ describe('PUT /api/patients/:id', () => {
 
 describe('DELETE /api/patients/:id', () => {
   it('removes patient and its appointments', async () => {
-    store.appointments.push({ id: 'a1', patientId: 'p1', start: '2030-01-01T10:00:00Z' });
+    store.appointments.push({
+      id: 'a1',
+      patientId: 'p1',
+      vetId: 'vet-1',
+      start: '2030-01-01T10:00:00Z',
+      durationMinutes: 30,
+      reason: 'x',
+      status: 'scheduled',
+    });
     const res = await app.inject({ method: 'DELETE', url: '/api/patients/p1' });
     expect(res.statusCode).toBe(204);
     expect(res.body).toBe('');

@@ -1,6 +1,7 @@
 import Fastify from 'fastify';
 import { ownerRoutes } from './routes/owners.js';
 import { patientRoutes } from './routes/patients.js';
+import { appointmentRoutes } from './routes/appointments.js';
 
 export function buildApp() {
   const app = Fastify();
@@ -15,5 +16,6 @@ export function buildApp() {
   app.get('/api/health', async () => ({ status: 'ok' }));
   ownerRoutes(app);
   patientRoutes(app);
+  appointmentRoutes(app);
   return app;
 }
