@@ -1,24 +1,50 @@
+import { DashboardPage } from './pages/DashboardPage';
+import { AppointmentsPage } from './AppointmentsPage';
 import { Link, Route, Routes } from 'react-router-dom';
 import { RegisterPatient } from './RegisterPatient';
 import { PatientDetailPlaceholder } from './pages/PatientDetailPlaceholder';
 import { PatientsPage } from './pages/PatientsPage';
 
+import { RemindersProvider, useReminders } from './reminders';
+
+function AppointmentsLink() {
+  const { notCalledCount } = useReminders();
+  return (
+    <Link to="/appointments">
+      Appointments
+      {notCalledCount > 0 && (
+        <span data-testid="reminders-badge" aria-label={`${notCalledCount} reminders not yet called`} style={{ marginLeft: 6, padding: '0 6px', borderRadius: 8, background: '#c0392b', color: '#fff', fontSize: '0.8em' }}>
+          {notCalledCount}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export function App() {
+  return (
+    <RemindersProvider>
+      <AppShell />
+    </RemindersProvider>
+  );
+}
+
+function AppShell() {
   return (
     <div>
       <header>
         <h1>Paws &amp; Claws Clinic</h1>
         <nav aria-label="Main">
-          <Link to="/patients">Patients</Link> <Link to="/appointments">Appointments</Link>
+          <Link to="/patients">Patients</Link> <AppointmentsLink />
         </nav>
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<p>Welcome to Paws &amp; Claws Clinic.</p>} />
+          <Route path="/" element={<DashboardPage />} />
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/new" element={<RegisterPatient />} />
           <Route path="/patients/:id" element={<PatientDetailPlaceholder />} />
-          <Route path="/appointments" element={<h2>Appointments (coming soon)</h2>} />
+          <Route path="/appointments" element={<AppointmentsPage />} />
         </Routes>
       </main>
     </div>
