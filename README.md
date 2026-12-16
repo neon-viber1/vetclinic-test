@@ -42,6 +42,21 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Walkthrough
+
+A typical clinic day, produced by `e2e/clinic-day.spec.ts`: register a new patient, book an appointment for the next working day, write a visit note, cancel a different appointment and open an invoice. `npm run e2e` writes full-page screenshots to `e2e/screenshots/clinic-day-NN-<step>.png` and attaches them to the Playwright HTML report (uploaded by CI as the `playwright-report` artifact). To refresh the images below, copy them to `docs/screenshots/`.
+
+1. Register a patient
+   ![Register a patient](docs/screenshots/clinic-day-01-register-patient.png)
+2. Book an appointment
+   ![Book an appointment](docs/screenshots/clinic-day-02-book-appointment.png)
+3. Write a visit note
+   ![Write a visit note](docs/screenshots/clinic-day-03-visit-note.png)
+4. Cancel an appointment
+   ![Cancel an appointment](docs/screenshots/clinic-day-04-cancel-appointment.png)
+5. Open an invoice
+   ![Open an invoice](docs/screenshots/clinic-day-05-open-invoice.png)
+
 ## Register a patient
 
 Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
