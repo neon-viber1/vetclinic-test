@@ -19,9 +19,9 @@ test.afterEach(({ request }) => cancelAllSeeded(request));
 async function ready(page: Page, route: string) {
   await page.clock.install({ time: NOW });
   await page.goto(route);
-  if (route === '/patients') await expect(page.locator('tbody tr')).toHaveCount(8);
+  if (route === '/patients') await expect(page.locator('tbody tr').nth(7)).toBeVisible(); // seed has 8; other specs may add more
   if (route === '/appointments') await expect(page.locator('[data-testid^="day-header-"]')).toHaveCount(6);
-  await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible();
 }
 
 const noPageScroll = (page: Page) =>
@@ -102,6 +102,7 @@ test.describe('768x1024 calendar', () => {
     const block = page.getByTestId(`appt-${appt.id}`);
     await expect(block).toBeVisible();
     await expect(block).toContainText('e2e-resp');
+    await block.evaluate((el) => el.scrollIntoView({ block: 'center' })); // other specs may add appointments that make earlier rows taller
     const b = (await block.boundingBox())!;
     expect(b.x).toBeGreaterThanOrEqual(0);
     expect(b.x + b.width).toBeLessThanOrEqual(768);

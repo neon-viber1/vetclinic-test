@@ -79,6 +79,7 @@ describe('GET /api/reminders', () => {
         appointmentId: 'a1',
         start: '2030-01-08T09:00:00.000Z',
         vetId: 'vet-1',
+        calledAt: null,
         patient: { id: 'p1', name: 'Rex' },
         owner: { id: 'o1', name: 'Owner', phone: '555-0101', email: 'o@example.com' },
       },
@@ -86,6 +87,7 @@ describe('GET /api/reminders', () => {
         appointmentId: 'a2',
         start: '2030-01-08T10:00:00.000Z',
         vetId: 'vet-2',
+        calledAt: null,
         patient: { id: 'p2', name: 'Tom' },
         owner: { id: 'o2', name: 'Bare', phone: null, email: null },
       },
@@ -126,5 +128,36 @@ describe('GET /api/reminders', () => {
       payload: { ownerId: 'o2', name: 'Rex', species: 'dog' },
     });
     expect((await get()).json()[0].owner.id).toBe('o2');
+  });
+});
+
+describe('POST /api/reminders/:appointmentId/called', () => {
+  const call = (id: string) => app.inject({ method: 'POST', url: `/api/reminders/${id}/called` });
+
+  it('marks called, shows calledAt in the list and keeps the first timestamp on repeat', async () => {
+    add('a', NOW + H);
+    const first = await call('a');
+    expect(first.statusCode).toBe(200);
+    expect(first.json()).toEqual({ appointmentId: 'a', calledAt: iso(NOW) });
+    vi.setSystemTime(NOW + H / 2);
+    const second = await call('a');
+    expect(second.statusCode).toBe(200);
+    expect(second.json().calledAt).toBe(iso(NOW));
+    const list = (await get()).json();
+    expect(list.map((r: { appointmentId: string }) => r.appointmentId)).toEqual(['a']);
+    expect(list[0].calledAt).toBe(iso(NOW));
+  });
+
+  it('returns 404 for an unknown appointment', async () => {
+    const res = await call('nope');
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ error: 'not_found', field: 'appointmentId' });
+  });
+
+  it.each(['completed', 'cancelled'] as const)('returns 409 for a %s appointment', async (status) => {
+    add('a', NOW + H, { status });
+    const res = await call('a');
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe('conflict');
   });
 });
