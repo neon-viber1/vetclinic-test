@@ -1,10 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { AppointmentListPage } from './AppointmentListPage';
 import { AppointmentsPage } from './AppointmentsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { PatientDetailPage } from './pages/PatientDetailPage';
 import { RegisterPatient } from './RegisterPatient';
-import { PatientDetailPlaceholder } from './pages/PatientDetailPlaceholder';
 import { PatientsPage } from './pages/PatientsPage';
+import { InvoicePage } from './pages/InvoicePage';
 import './styles.css';
 
 const APP_NAME = 'Paws & Claws Clinic';
@@ -14,6 +16,8 @@ function pageName(pathname: string): string {
   if (pathname === '/patients/new') return 'Register patient';
   if (pathname.startsWith('/patients/')) return 'Patient details';
   if (pathname === '/appointments') return 'Appointments';
+  if (pathname === '/appointments/list') return 'Appointment list';
+  if (/^\/appointments\/[^/]+\/invoice$/.test(pathname)) return 'Invoice';
   return 'Home';
 }
 
@@ -29,6 +33,7 @@ function useRouteAnnouncement() {
   }, [pathname]);
 }
 
+import { ViewingAsProvider, ViewingAsSwitch } from './viewingAs';
 import { RemindersProvider, useReminders } from './reminders';
 
 function AppointmentsLink() {
@@ -48,9 +53,11 @@ function AppointmentsLink() {
 export function App() {
   useRouteAnnouncement();
   return (
-    <RemindersProvider>
-      <AppShell />
-    </RemindersProvider>
+    <ViewingAsProvider>
+      <RemindersProvider>
+        <AppShell />
+      </RemindersProvider>
+    </ViewingAsProvider>
   );
 }
 
@@ -67,7 +74,7 @@ function AppShell() {
       <header>
         <h1>Paws &amp; Claws Clinic</h1>
         <nav aria-label="Main">
-          <NavLink to="/patients" end>Patients</NavLink> <AppointmentsLink />
+          <NavLink to="/patients" end>Patients</NavLink> <AppointmentsLink /> <ViewingAsSwitch />
         </nav>
       </header>
       <main id="main" tabIndex={-1}>
@@ -75,8 +82,10 @@ function AppShell() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/patients" element={<PatientsPage />} />
           <Route path="/patients/new" element={<RegisterPatient />} />
-          <Route path="/patients/:id" element={<PatientDetailPlaceholder />} />
+          <Route path="/patients/:id" element={<PatientDetailPage />} />
           <Route path="/appointments" element={<AppointmentsPage />} />
+          <Route path="/appointments/list" element={<AppointmentListPage />} />
+          <Route path="/appointments/:id/invoice" element={<InvoicePage />} />
         </Routes>
       </main>
     </div>

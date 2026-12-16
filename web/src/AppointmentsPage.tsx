@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import './calendar.css';
+import { AppointmentsTabs } from './AppointmentsTabs';
 import {
   FIRST_HOUR, LAST_HOUR, addDays, addWeeks, clinicParts, dayId, formatWeekLabel, hourLabel, mondayOf, todayKey, weekDays, weekdayName,
   type DayKey,
 } from './calendar';
+import { BookAppointmentDialog } from './components/BookAppointmentDialog';
+import { AppointmentPanel } from './components/AppointmentPanel';
 
 interface Appointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
 interface Patient { id: string; name: string }
@@ -23,6 +26,8 @@ export function AppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [booking, setBooking] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const today = dayId(todayKey());
   const days = useMemo(() => weekDays(monday), [monday]);
 
@@ -42,7 +47,27 @@ export function AppointmentsPage() {
     return () => { stale = true; };
   }, [monday]);
 
+  function onBooked(a: Appointment) {
+    setBooking(false);
+    const week = mondayOf(clinicParts(a.start));
+    if (dayId(week) !== dayId(monday)) setMonday(week); // week fetch will include the new appointment
+    setAppointments((list) => (list.some((x) => x.id === a.id) ? list : [...list, a]));
+  }
+
+  function onCancelled(a: Appointment) {
+    setSelectedId(null);
+    setAppointments((list) => list.map((x) => (x.id === a.id ? a : x)));
+  }
+
+  function onRescheduled(a: Appointment) {
+    setSelectedId(null);
+    const week = mondayOf(clinicParts(a.start));
+    if (dayId(week) !== dayId(monday)) setMonday(week);
+    setAppointments((list) => list.map((x) => (x.id === a.id ? a : x)));
+  }
+
   const names = useMemo(() => new Map(patients.map((p) => [p.id, p.name])), [patients]);
+  const selected = appointments.find((a) => a.id === selectedId);
   const cells = useMemo(() => {
     const map = new Map<string, Appointment[]>();
     for (const a of appointments) {
@@ -57,16 +82,29 @@ export function AppointmentsPage() {
   return (
     <section>
       <h2>Appointments</h2>
+      <AppointmentsTabs />
       <div className="cal-controls">
         <button type="button" onClick={() => setMonday(addWeeks(monday, -1))}>Previous week</button>
         <button type="button" onClick={() => setMonday(mondayOf(todayKey()))}>Today</button>
         <button type="button" onClick={() => setMonday(addWeeks(monday, 1))}>Next week</button>
+        <button type="button" data-testid="book-appointment-button" onClick={() => setBooking(true)}>Book appointment</button>
         <strong data-testid="week-label" aria-live="polite">{formatWeekLabel(monday)}</strong>
         <select aria-label="Vet" value={vet} onChange={(e) => setVet(e.target.value)}>
           <option value="">All vets</option>
           {VET_IDS.map((v) => <option key={v} value={v}>{v}</option>)}
         </select>
       </div>
+      {booking && <BookAppointmentDialog patients={patients} onClose={() => setBooking(false)} onBooked={onBooked} />}
+      {selected && (
+        <AppointmentPanel
+          key={selected.id}
+          appointment={selected}
+          patientName={names.get(selected.patientId) ?? selected.patientId}
+          onClose={() => setSelectedId(null)}
+          onCancelled={onCancelled}
+          onRescheduled={onRescheduled}
+        />
+      )}
       {error && <p role="alert">Could not load appointments: {error}</p>}
       <div className="cal-scroll" tabIndex={0} role="region" aria-label="Appointments calendar">
       <div className="cal-grid" role="table" aria-label={`Appointments, week ${formatWeekLabel(monday)}`}>
@@ -83,7 +121,7 @@ export function AppointmentsPage() {
         })}
         </div>
         {HOURS.map((h) => (
-          <Row key={h} hour={h} days={days} cells={cells} names={names} />
+          <Row key={h} hour={h} days={days} cells={cells} names={names} onSelect={setSelectedId} />
         ))}
       </div>
       </div>
@@ -91,7 +129,7 @@ export function AppointmentsPage() {
   );
 }
 
-function Row({ hour, days, cells, names }: { hour: number; days: DayKey[]; cells: Map<string, Appointment[]>; names: Map<string, string> }) {
+function Row({ hour, days, cells, names, onSelect }: { hour: number; days: DayKey[]; cells: Map<string, Appointment[]>; names: Map<string, string>; onSelect: (id: string) => void }) {
   const hh = String(hour).padStart(2, '0');
   return (
     <div className="cal-row" role="row">
@@ -107,16 +145,17 @@ function Row({ hour, days, cells, names }: { hour: number; days: DayKey[]; cells
               // The name is set with title rather than aria-label: the existing specs use getByLabel('Vet'),
               // which would also match an aria-label containing the vet id.
               return (
-                <div
+                <button
+                  type="button"
                   key={a.id}
-                  role="group"
+                  onClick={() => onSelect(a.id)}
                   title={`${patient}, ${a.reason}, ${a.vetId}, ${at} on ${weekdayName(i)} ${d.d}`}
                   className={`appt appt-${a.vetId}`}
                   data-testid={`appt-${a.id}`}
                   data-vet={a.vetId}
                 >
                   <strong>{patient}</strong> {a.reason} <span className="appt-vet">{a.vetId}</span>
-                </div>
+                </button>
               );
             })}
           </div>

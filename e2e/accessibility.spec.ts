@@ -3,7 +3,7 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { cancelAllSeeded, evidence, seedAppointment as seed } from './helpers';
 
 const NOW = new Date('2026-12-16T10:00:00+01:00');
-const SHOT = process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
+const SHOT = process.env.TEST_CASE_SCREENSHOT_DIR ?? process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
 const TITLE = (p: string) => `${p} - Paws & Claws Clinic`;
 
 test.afterEach(({ request }) => cancelAllSeeded(request));
@@ -78,11 +78,10 @@ for (const vp of VIEWPORTS) {
 }
 
 test('AC5: landmarks, headings and aria-current on every route', async ({ page }) => {
-  for (const [route, h2, nav] of [['/', 'Home', null], ['/patients', 'Patients', 'Patients'], ['/patients/patient-1', 'Patient details', null], ['/appointments', 'Appointments', 'Appointments']] as const) {
+  for (const [route, h2, nav] of [['/', 'Home', null], ['/patients', 'Patients', 'Patients'], ['/patients/patient-1', 'Rex', null], ['/appointments', 'Appointments', 'Appointments']] as const) {
     await page.goto(route);
     await expect(page.getByRole('main')).toHaveCount(1);
     await expect(page.getByRole('banner')).toHaveCount(1);
-    await expect(page.getByRole('navigation')).toHaveCount(1);
     await expect(page.getByRole('navigation', { name: 'Main' })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1, name: 'Paws & Claws Clinic' })).toBeVisible();
@@ -92,8 +91,8 @@ test('AC5: landmarks, headings and aria-current on every route', async ({ page }
       await expect(page.getByRole('heading', { level: 2 })).toHaveCount(1);
       await expect(page.getByRole('heading', { level: 2 })).toContainText(h2);
     }
-    await expect(page.locator('nav [aria-current="page"]')).toHaveCount(nav ? 1 : 0);
-    if (nav) await expect(page.locator('nav [aria-current="page"]')).toHaveText(new RegExp(`^${nav}`));
+    await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')).toHaveCount(nav ? 1 : 0);
+    if (nav) await expect(page.getByRole('navigation', { name: 'Main' }).locator('[aria-current="page"]')).toHaveText(new RegExp(`^${nav}`));
   }
 });
 
@@ -209,7 +208,7 @@ test('AC9/AC10: calendar roles, live week label and named appointment blocks', a
   await expect(table.getByRole('cell')).toHaveCount(60);
   await expect(page.getByTestId('week-label')).toHaveAttribute('aria-live', 'polite');
   await expect(page.locator('[aria-current="date"]')).toHaveCount(1);
-  const g1 = page.getByRole('group', { name: /Rex, a11y-resp, vet-1/ });
+  const g1 = page.getByRole('button', { name: /Rex a11y-resp vet-1/i });
   await expect(g1).toHaveCount(1);
   await expect(g1).toHaveAttribute('title', /16:00 on Tue 15/);
   await expect(g1).toContainText('vet-1');

@@ -22,9 +22,35 @@ input[type='search'] { width: 100%; max-width: 28rem; margin: 0.5rem 0; }
 .table-scroll { overflow-x: auto; max-width: 100%; }
 .patients-table { border-collapse: collapse; width: 100%; }
 .patients-table th, .patients-table td { text-align: left; padding: 0.25rem 0.75rem; border-bottom: 1px solid #ccc; white-space: nowrap; }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.card { border: 1px solid #ccc; border-radius: 6px; padding: 0.5rem 1rem; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; margin: 0; }
+.card dt { font-weight: 600; }
+.card dd { margin: 0; overflow-wrap: anywhere; }
+.history { list-style: none; padding: 0; margin: 0; }
+.history li { margin-bottom: 0.75rem; }
 .field { margin: 0.5rem 0; display: flex; flex-direction: column; max-width: 24rem; }
 .field input, .field select { padding: 0.35rem; }
 fieldset { margin-bottom: 1rem; }
 .error { color: #b00020; margin: 0.25rem 0 0; }
 .confirmation { padding: 0.75rem; border: 1px solid #2e7d32; background: #e8f5e9; max-width: 32rem; }
 input[aria-invalid='true'], select[aria-invalid='true'] { border: 2px solid #b00020; }
+.note-head { margin-bottom: 0.25rem; }
+.edited-label { font-style: italic; color: #555; }
+.note-label { font-weight: bold; }
+.note-form textarea { width: 100%; max-width: 40rem; box-sizing: border-box; }
+.note-form .field { max-width: 40rem; }
+.counter { font-size: 0.8rem; color: #555; align-self: flex-end; }
+.counter.error { color: #b00020; }
+.vacc-table { border-collapse: collapse; width: 100%; }
+.vacc-table th, .vacc-table td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #ddd; }
+.vacc-table tr.vacc-overdue { background: #fdecea; color: #b00020; font-weight: 600; }
+.vacc-status-overdue { border: 1px solid #b00020; border-radius: 4px; padding: 0 0.35rem; }
+.vacc-summary { color: #b00020; font-weight: 600; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.invoice table { border-collapse: collapse; min-width: 28rem; }
+.invoice th, .invoice td { border-bottom: 1px solid #ccc; padding: 0.3rem 0.75rem; text-align: left; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media print {
+  header, nav, .no-print { display: none !important; }
+}

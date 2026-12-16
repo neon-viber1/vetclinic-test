@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { cancelAllSeeded, evidence, seedAppointment as seed } from './helpers';
 
-const SHOT = process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
+const SHOT = process.env.TEST_CASE_SCREENSHOT_DIR ?? process.env.CASE_SHOT_DIR ?? 'test-results/case-screenshots';
 const NOW = new Date('2026-12-16T10:00:00+01:00'); // Wednesday, week of 14 Dec 2026
 const VIEWPORTS = {
   laptop: { width: 1366, height: 768 },

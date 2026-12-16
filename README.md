@@ -42,13 +42,48 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Walkthrough
+
+A typical clinic day, produced by `e2e/clinic-day.spec.ts`: register a new patient, book an appointment for the next working day, write a visit note, cancel a different appointment and open an invoice. `npm run e2e` writes full-page screenshots to `e2e/screenshots/clinic-day-NN-<step>.png` and attaches them to the Playwright HTML report (uploaded by CI as the `playwright-report` artifact). To refresh the images below, copy them to `docs/screenshots/`.
+
+1. Register a patient
+   ![Register a patient](docs/screenshots/clinic-day-01-register-patient.png)
+2. Book an appointment
+   ![Book an appointment](docs/screenshots/clinic-day-02-book-appointment.png)
+3. Write a visit note
+   ![Write a visit note](docs/screenshots/clinic-day-03-visit-note.png)
+4. Cancel an appointment
+   ![Cancel an appointment](docs/screenshots/clinic-day-04-cancel-appointment.png)
+5. Open an invoice
+   ![Open an invoice](docs/screenshots/clinic-day-05-open-invoice.png)
+
 ## Register a patient
 
 Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
 
+## Visit notes
+
+The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept.
+
+## Vaccination records
+
+The patient detail page has a "Vaccinations" section listing Vaccine, Given, Next due, Status and Notes, sorted by next due date ascending (records without one last), so overdue records come first. A vaccination is **Overdue** when its next due date is before today's clinic date (Europe/Amsterdam) and no newer record (later given date) of the same vaccine exists for that patient; vaccine names are compared case-insensitively. Due today, future and no-due-date records are not overdue. Overdue rows are shown in red with the text "Overdue", and a "<n> overdue" summary appears when n > 0. The form validates inline with the API messages; each row has a Delete button. Dates are plain `YYYY-MM-DD` calendar dates.
+
 ## Appointments page
 
 `/appointments` shows a Monday-Saturday week (08:00-18:00, hourly rows) in clinic time (Europe/Amsterdam), with Previous week / Next week / Today buttons, a vet filter and a highlighted current-day header. Cancelled appointments are not shown. A Sunday belongs to the preceding week.
+
+The "Book appointment" button opens a dialog with a searchable patient select, vet, date, start time, a fixed 30-minute duration (shown, not editable), reason and a "Walk-in (front desk)" checkbox. Start times are offered only at :00 and :30 (08:00-17:30). A date equal to today's clinic date is rejected inline unless "Walk-in (front desk)" is ticked; this rule is enforced in the web UI only, and the API accepts any date that passes the booking rules. Server errors such as a vet conflict (409) are shown inline and keep the dialog open; on success the dialog closes and the appointment appears in the calendar without a reload.
+
+`/appointments/list` (the **List** link next to **Calendar**) lists all appointments by start in clinic time, including completed and cancelled ones, with Date, Time, Animal, Owner, Vet, Reason and Status columns. Filters combine (AND): search by animal or owner name (case-insensitive substring), vet, clinic-local day (with Clear day) and status (Any status, Needs attention, Scheduled, Completed, Cancelled). **Needs attention** means a scheduled appointment whose end (start + duration) has passed, the same definition as on the home page. **Clear filters** resets all of them; the filters are kept in the URL query string (`q`, `vet`, `day`, `status`), so they survive a reload.
+
+## Cancel and reschedule
+
+The nav bar has a "Viewing as" switch (Staff or Client, default Staff, kept in `localStorage` under `viewingAs`). Clicking an appointment block on the calendar opens a details panel with patient, vet, clinic time, reason and status, and the buttons **Cancel appointment** and **Reschedule**.
+
+Cancel rules, measured from the start of the appointment: as Client, cancelling less than 2 hours ahead is blocked (exactly 2 hours is allowed); as Staff it is always allowed. Less than 24 hours ahead shows "A late-cancellation fee applies", needs no reason (it may be given) and records the fee; 24 hours or more ahead requires a non-blank reason. The Client/Staff difference is a UI/demo rule: the API only enforces it when the caller sends `role: "client"`.
+
+Reschedule opens a dialog (vet, date, start time, "Walk-in (front desk)") that applies the booking rules (clinic hours, vet overlap, same-day rule in the web UI) and keeps the appointment id. Cancel and reschedule are available from the calendar only, not from the list page.
 
 ## Responsive and accessible layout
 
@@ -76,14 +111,23 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments` | Create an appointment `{patientId, vetId, start, durationMinutes, reason}`; status is always `scheduled` |
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
+| POST | `/api/appointments/:id/cancel` | Cancel a scheduled appointment `{role?: 'staff'\|'client', reason?}`; the notice is always measured against the server clock (any other body field is ignored). 422 `cancellation_too_late` for a client less than 2 hours before the start; 400 when `reason` is blank and the start is 24 hours or more ahead; 409 when not `scheduled`. Less than 24 hours ahead sets `lateCancellationFee: true`; the trimmed reason is stored as `cancelReason` and the time as `cancelledAt` |
+| POST | `/api/appointments/:id/reschedule` | Move a scheduled appointment `{start, vetId?}` in place (same id) with the same clinic-hours (422) and vet-overlap (409, ignoring itself) rules as booking; 404 unknown appointment or vet, 409 not `scheduled` |
 | POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan}` (201); marks the appointment completed |
 | PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
 | GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |
+| POST | `/api/patients/:id/vaccinations` | Record a vaccination `{vaccine, givenDate, nextDueDate?, vetId?, notes?}` (201, with computed `overdue`); `givenDate` is a real `YYYY-MM-DD` date not after today's clinic date, `nextDueDate` not before `givenDate`; 400 validation, 404 unknown patient |
+| GET | `/api/patients/:id/vaccinations` | Vaccinations of a patient sorted by `nextDueDate` ascending (none last), then `givenDate` descending, each with an `overdue` boolean; 404 unknown patient |
+| DELETE | `/api/patients/:id/vaccinations/:vaccinationId` | Delete a vaccination (204); 404 unknown patient or record |
 | GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, calledAt, patient: {id, name}, owner: {id, name, phone, email}}` (`calledAt` is an ISO timestamp or `null`); `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
 | POST | `/api/reminders/:appointmentId/called` | Mark a reminder as called; idempotent (the first `calledAt` is kept), returns `{appointmentId, calledAt}`; 404 unknown appointment, 409 appointment not `scheduled` |
 
-Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes.
+Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes and vaccinations.
 
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 
 Validation errors return 400 with `{error, field, message}`.
+
+## Invoice
+
+Completed appointments show an "Invoice" link (patient detail page and `/appointments/list`) that opens `/appointments/:id/invoice`; for scheduled or cancelled appointments the page only says that invoices are available for completed appointments. Staff add lines from a fixed price list (consultation 45.00, vaccination 30.00, blood test 60.00, x-ray 85.00) with a quantity. Prices are tax-inclusive: the total is the sum of quantity x unit price in EUR with two decimals and no VAT is added. The invoice shows the 21% VAT contained in the total (total x 21/121, rounded to cents) as an informational line. Invoices are computed in the browser and are not stored. The "Print" button calls the browser print dialog; a print stylesheet hides navigation and controls.
