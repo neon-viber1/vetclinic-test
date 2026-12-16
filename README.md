@@ -85,6 +85,10 @@ Cancel rules, measured from the start of the appointment: as Client, cancelling 
 
 Reschedule opens a dialog (vet, date, start time, "Walk-in (front desk)") that applies the booking rules (clinic hours, vet overlap, same-day rule in the web UI) and keeps the appointment id. Cancel and reschedule are available from the calendar only, not from the list page.
 
+## Responsive and accessible layout
+
+The pages are checked at laptop (1366x768) and tablet (1024x768 and 768x1024) sizes: no horizontal page scroll (wide tables scroll inside their own container), touch targets of at least 44x44 px, and the six-day calendar fits at 768 px wide. Keyboard and screen-reader support: a "Skip to main content" link, one banner/main/navigation landmark, a per-page title with focus moved to the page heading on navigation, visible focus outlines, a table caption and column scopes, calendar table roles, a polite live region for the week label, and appointment blocks named with patient, reason, vet and time (the vet id is also shown as text). `e2e/responsive.spec.ts` and `e2e/accessibility.spec.ts` check this, including axe-core (WCAG 2.0/2.1 A and AA) on every page and state.
+
 ## Home page
 
 `/` shows today's schedule (non-cancelled appointments of the current clinic day, Europe/Amsterdam, sorted by start) with a vet filter and a summary of today's and upcoming appointments. "Needs attention" lists today's `scheduled` appointments whose end (start + duration) has passed, i.e. visits that took place but were not marked completed.
