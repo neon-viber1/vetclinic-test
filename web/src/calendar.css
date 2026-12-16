@@ -23,3 +23,10 @@
 .appt-list { border-collapse: collapse; width: 100%; }
 .appt-list th, .appt-list td { border-bottom: 1px solid #ddd; padding: 4px 8px; text-align: left; }
 .appt-list th { background: #f3f4f6; }
+button.appt { border: 0; text-align: left; cursor: pointer; font: inherit; font-size: 0.8rem; }
+.fee-warning { background: #fef3c7; border: 1px solid #b45309; color: #78350f; padding: 0.4rem 0.6rem; border-radius: 4px; }
+.appt-details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 0.75rem; margin: 0.5rem 0; }
+.appt-details dt { font-weight: 600; }
+.appt-details dd { margin: 0; }
+.dialog textarea { min-height: 4rem; }
+.viewing-as { margin-left: 1rem; }
