@@ -40,4 +40,15 @@ describe('AppointmentsPage', () => {
     expect(screen.getByTestId('day-header-2026-12-16')).toHaveClass('today');
     expect(document.querySelectorAll('.today')).toHaveLength(1);
   });
+  it('exposes table semantics and named blocks that show the vet id', async () => {
+    render(<MemoryRouter><AppointmentsPage /></MemoryRouter>);
+    const block = await screen.findByTestId('appt-a1');
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Time', 'Mon 14', 'Tue 15', 'Wed 16', 'Thu 17', 'Fri 18', 'Sat 19']);
+    expect(screen.getAllByRole('rowheader')).toHaveLength(10);
+    expect(screen.getAllByRole('cell')).toHaveLength(60);
+    expect(block).toHaveAttribute('title', 'Rex, Checkup, vet-1, 09:00 on Mon 14');
+    expect(block).toHaveTextContent('vet-1');
+    expect(screen.getByTestId('week-label')).toHaveAttribute('aria-live', 'polite');
+  });
 });

@@ -42,6 +42,21 @@ npm run e2e
 
 Playwright starts the API and web app itself. The home page screenshot is saved to `e2e/screenshots/home.png` and the HTML report to `playwright-report/`.
 
+## Walkthrough
+
+A typical clinic day, produced by `e2e/clinic-day.spec.ts`: register a new patient, book an appointment for the next working day, write a visit note, cancel a different appointment and open an invoice. `npm run e2e` writes full-page screenshots to `e2e/screenshots/clinic-day-NN-<step>.png` and attaches them to the Playwright HTML report (uploaded by CI as the `playwright-report` artifact). To refresh the images below, copy them to `docs/screenshots/`.
+
+1. Register a patient
+   ![Register a patient](docs/screenshots/clinic-day-01-register-patient.png)
+2. Book an appointment
+   ![Book an appointment](docs/screenshots/clinic-day-02-book-appointment.png)
+3. Write a visit note
+   ![Write a visit note](docs/screenshots/clinic-day-03-visit-note.png)
+4. Cancel an appointment
+   ![Cancel an appointment](docs/screenshots/clinic-day-04-cancel-appointment.png)
+5. Open an invoice
+   ![Open an invoice](docs/screenshots/clinic-day-05-open-invoice.png)
+
 ## Register a patient
 
 Front desk staff can register a new patient and owner at `/patients/new` (the "Register new patient" link on the Patients page). Fields are validated inline with the same rules as the API; a failed patient request can be retried without creating a second owner.
@@ -73,6 +88,10 @@ The nav bar has a "Viewing as" switch (Staff or Client, default Staff, kept in `
 Cancel rules, measured from the start of the appointment: as Client, cancelling less than 2 hours ahead is blocked (exactly 2 hours is allowed); as Staff it is always allowed. Less than 24 hours ahead shows "A late-cancellation fee applies", needs no reason (it may be given) and records the fee; 24 hours or more ahead requires a non-blank reason. The Client/Staff difference is a UI/demo rule: the API only enforces it when the caller sends `role: "client"`.
 
 Reschedule opens a dialog (vet, date, start time, "Walk-in (front desk)") that applies the booking rules (clinic hours, vet overlap, same-day rule in the web UI) and keeps the appointment id. Cancel and reschedule are available from the calendar only, not from the list page.
+
+## Responsive and accessible layout
+
+The pages are checked at laptop (1366x768) and tablet (1024x768 and 768x1024) sizes: no horizontal page scroll (wide tables scroll inside their own container), touch targets of at least 44x44 px, and the six-day calendar fits at 768 px wide. Keyboard and screen-reader support: a "Skip to main content" link, one banner/main/navigation landmark, a per-page title with focus moved to the page heading on navigation, visible focus outlines, a table caption and column scopes, calendar table roles, a polite live region for the week label, and appointment blocks named with patient, reason, vet and time (the vet id is also shown as text). `e2e/responsive.spec.ts` and `e2e/accessibility.spec.ts` check this, including axe-core (WCAG 2.0/2.1 A and AA) on every page and state.
 
 ## Home page
 

@@ -17,6 +17,7 @@
     "dev": "concurrently -n api,web \"npm run dev -w api\" \"npm run dev -w web\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.48.0",
     "@types/node": "^20.14.0",
     "concurrently": "^9.0.0",

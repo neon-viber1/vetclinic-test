@@ -75,4 +75,18 @@ describe('PatientsPage', () => {
     expect(screen.getByText('No patients found')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
   });
+
+  it('has a caption and column-scoped headers', async () => {
+    show();
+    await flush();
+    expect(screen.getByRole('table', { name: 'Patients' })).toBeInTheDocument();
+    for (const th of screen.getAllByRole('columnheader')) expect(th).toHaveAttribute('scope', 'col');
+  });
+
+  it('announces the empty result as a status', async () => {
+    fetchMock.mockImplementation(() => ok([]));
+    show();
+    await flush();
+    expect(screen.getByRole('status')).toHaveTextContent('No patients found');
+  });
 });

@@ -53,16 +53,18 @@ export function PatientsPage() {
           <button type="button" onClick={() => setAttempt((n) => n + 1)}>Retry</button>
         </div>
       )}
-      {status === 'ready' && rows.length === 0 && <p>No patients found</p>}
+      {status === 'ready' && rows.length === 0 && <p role="status">No patients found</p>}
       {status === 'ready' && rows.length > 0 && (
-        <table>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Patients table">
+        <table className="patients-table">
+          <caption className="sr-only">Patients</caption>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Species</th>
-              <th>Breed</th>
-              <th>Owner</th>
-              <th>Age</th>
+              <th scope="col">Name</th>
+              <th scope="col">Species</th>
+              <th scope="col">Breed</th>
+              <th scope="col">Owner</th>
+              <th scope="col">Age</th>
             </tr>
           </thead>
           <tbody>
@@ -77,6 +79,7 @@ export function PatientsPage() {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </section>
   );
