@@ -13,6 +13,7 @@ import {
 } from '../api';
 import { formatAge } from '../age';
 import { VisitNotesSection } from '../components/VisitNotesSection';
+import { VaccinationSection } from '../components/VaccinationSection';
 
 type State =
   | { kind: 'loading' }
@@ -126,6 +127,7 @@ export function PatientDetailPage() {
         }
         onNoteUpdated={(note) => patch((r) => ({ notes: (r.notes ?? []).map((n) => (n.id === note.id ? note : n)) }))}
       />
+      <VaccinationSection patientId={id} />
     </section>
   );
 }

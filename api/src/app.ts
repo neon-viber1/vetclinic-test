@@ -4,6 +4,7 @@ import { patientRoutes } from './routes/patients.js';
 import { appointmentRoutes } from './routes/appointments.js';
 import { reminderRoutes } from './routes/reminders.js';
 import { noteRoutes } from './routes/notes.js';
+import { vaccinationRoutes } from './routes/vaccinations.js';
 
 export interface AppOptions {
   /** Current time in ms for a request; defaults to the server clock. Injected by tests only. */
@@ -26,5 +27,6 @@ export function buildApp(options: AppOptions = {}) {
   appointmentRoutes(app, options.clock ?? (() => Date.now()));
   reminderRoutes(app);
   noteRoutes(app);
+  vaccinationRoutes(app);
   return app;
 }
