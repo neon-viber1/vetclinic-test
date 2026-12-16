@@ -1,11 +1,10 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { DURATION_MINUTES, TIME_SLOTS, isSameClinicDay, toStartIso } from '../booking';
+import { DURATION_MINUTES, TIME_SLOTS, dateError, toStartIso } from '../booking';
 
-export interface BookedAppointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
+export interface BookedAppointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string; lateCancellationFee?: boolean; cancelReason?: string }
 interface Patient { id: string; name: string }
 
 const VET_IDS = ['vet-1', 'vet-2', 'vet-3'];
-const SAME_DAY_MSG = 'Same-day bookings are not allowed unless Walk-in (front desk) is ticked';
 
 export function BookAppointmentDialog({ patients, onClose, onBooked }: {
   patients: Patient[];
@@ -42,8 +41,8 @@ export function BookAppointmentDialog({ patients, onClose, onBooked }: {
     const errs: Record<string, string> = {};
     if (!patientId) errs.patient = 'Select a patient';
     if (!vetId) errs.vet = 'Select a vet';
-    if (!date) errs.date = 'Choose a date';
-    else if (isSameClinicDay(date) && !walkIn) errs.date = SAME_DAY_MSG;
+    const dErr = dateError(date, walkIn);
+    if (dErr) errs.date = dErr;
     if (!time) errs.time = 'Choose a start time';
     if (!reason.trim()) errs.reason = 'Enter a reason';
     setErrors(errs);

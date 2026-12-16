@@ -1,6 +1,7 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { findConflict, isWithinClinicHours } from '../clinic.js';
 import { APPOINTMENT_STATUSES, VETS, newId, store, type Appointment } from '../store.js';
+import { CLIENT_MIN_NOTICE_HOURS, FREE_CANCELLATION_HOURS, hoursToStart } from '../cancellation.js';
 import { parseIsoInstant, validateAppointment, validateStatus } from '../validation.js';
 
 const bad = (field: string, message: string) => ({ error: 'validation_error', field, message });
@@ -8,7 +9,23 @@ const notFound = (field: string, message: string) => ({ error: 'not_found', fiel
 const conflict = (field: string, message: string) => ({ error: 'conflict', field, message });
 const overlapMsg = 'vet already has an appointment overlapping this time range';
 
-export function appointmentRoutes(app: FastifyInstance) {
+/** Booking rules shared by create and reschedule; returns an error reply spec or null. */
+function checkBookingRules(vetId: string, startMs: number, durationMinutes: number, excludeId?: string) {
+  if (!isWithinClinicHours(startMs)) {
+    return {
+      code: 422,
+      body: {
+        error: 'outside_clinic_hours',
+        field: 'start',
+        message: 'start must be Monday-Saturday between 08:00 and 18:00 Europe/Amsterdam',
+      },
+    };
+  }
+  if (findConflict(vetId, startMs, durationMinutes, excludeId)) return { code: 409, body: conflict('start', overlapMsg) };
+  return null;
+}
+
+export function appointmentRoutes(app: FastifyInstance, clock: (req: FastifyRequest) => number = () => Date.now()) {
   app.get('/api/vets', async () => VETS);
 
   app.post('/api/appointments', async (req, reply) => {
@@ -20,16 +37,8 @@ export function appointmentRoutes(app: FastifyInstance) {
     }
     if (!VETS.some((x) => x.id === v.vetId)) return reply.code(404).send(notFound('vetId', 'vet not found'));
     const startMs = new Date(v.start).getTime();
-    if (!isWithinClinicHours(startMs)) {
-      return reply.code(422).send({
-        error: 'outside_clinic_hours',
-        field: 'start',
-        message: 'start must be Monday-Saturday between 08:00 and 18:00 Europe/Amsterdam',
-      });
-    }
-    if (findConflict(v.vetId, startMs, v.durationMinutes)) {
-      return reply.code(409).send(conflict('start', overlapMsg));
-    }
+    const rule = checkBookingRules(v.vetId, startMs, v.durationMinutes);
+    if (rule) return reply.code(rule.code).send(rule.body);
     const appt: Appointment = { id: newId(), ...v, status: 'scheduled' };
     store.appointments.push(appt);
     return reply.code(201).send(appt);
@@ -83,6 +92,56 @@ export function appointmentRoutes(app: FastifyInstance) {
       }
     }
     appt.status = r.value;
+    return appt;
+  });
+
+  app.post('/api/appointments/:id/cancel', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const appt = store.appointments.find((a) => a.id === id);
+    if (!appt) return reply.code(404).send(notFound('id', 'appointment not found'));
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const role = body.role ?? 'staff';
+    if (role !== 'staff' && role !== 'client') return reply.code(400).send(bad('role', 'role must be staff or client'));
+    if (body.reason !== undefined && typeof body.reason !== 'string') return reply.code(400).send(bad('reason', 'reason must be a string'));
+    const nowMs = clock(req);
+    if (appt.status !== 'scheduled') return reply.code(409).send(conflict('status', 'only a scheduled appointment can be cancelled'));
+    const hours = hoursToStart(new Date(appt.start).getTime(), nowMs);
+    if (role === 'client' && hours < CLIENT_MIN_NOTICE_HOURS) {
+      return reply.code(422).send({
+        error: 'cancellation_too_late',
+        field: 'start',
+        message: `clients cannot cancel less than ${CLIENT_MIN_NOTICE_HOURS} hours before the start`,
+      });
+    }
+    const reason = typeof body.reason === 'string' ? body.reason.trim() : '';
+    const late = hours < FREE_CANCELLATION_HOURS;
+    if (!late && !reason) return reply.code(400).send(bad('reason', `a reason is required when cancelling ${FREE_CANCELLATION_HOURS} hours or more ahead`));
+    appt.status = 'cancelled';
+    appt.cancelledAt = new Date(nowMs).toISOString();
+    if (reason) appt.cancelReason = reason;
+    if (late) appt.lateCancellationFee = true;
+    return appt;
+  });
+
+  app.post('/api/appointments/:id/reschedule', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const appt = store.appointments.find((a) => a.id === id);
+    if (!appt) return reply.code(404).send(notFound('id', 'appointment not found'));
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const r = validateAppointment({
+      patientId: appt.patientId,
+      vetId: body.vetId ?? appt.vetId,
+      start: body.start,
+      durationMinutes: appt.durationMinutes,
+      reason: appt.reason,
+    });
+    if (!r.ok) return reply.code(400).send({ error: 'validation_error', ...r.error });
+    if (!VETS.some((x) => x.id === r.value.vetId)) return reply.code(404).send(notFound('vetId', 'vet not found'));
+    if (appt.status !== 'scheduled') return reply.code(409).send(conflict('status', 'only a scheduled appointment can be rescheduled'));
+    const rule = checkBookingRules(r.value.vetId, new Date(r.value.start).getTime(), appt.durationMinutes, appt.id);
+    if (rule) return reply.code(rule.code).send(rule.body);
+    appt.start = r.value.start;
+    appt.vetId = r.value.vetId;
     return appt;
   });
 }

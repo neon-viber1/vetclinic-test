@@ -25,6 +25,9 @@ export interface Appointment {
   reason: string;
   status: AppointmentStatus;
   calledAt?: string;
+  cancelReason?: string;
+  lateCancellationFee?: boolean;
+  cancelledAt?: string;
 }
 export interface VisitNote {
   id: string;
