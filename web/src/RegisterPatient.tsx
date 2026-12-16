@@ -7,17 +7,17 @@ import {
 } from './validate';
 
 const LABELS: Record<FieldName, string> = {
-  ownerName: 'Owner name', phone: 'Phone', email: 'Email', patientName: 'Patient name',
+  ownerName: 'Owner name', phone: 'Phone', email: 'Email', country: 'Country (ISO code, default NL)', patientName: 'Patient name',
   species: 'Species', breed: 'Breed', birthDate: 'Birth date', weightKg: 'Weight (kg)',
 };
 const REQUIRED: FieldName[] = ['ownerName', 'patientName', 'species'];
-const OWNER_FIELD: Record<string, FieldName> = { name: 'ownerName', phone: 'phone', email: 'email' };
+const OWNER_FIELD: Record<string, FieldName> = { name: 'ownerName', phone: 'phone', email: 'email', country: 'country' };
 const PATIENT_FIELD: Record<string, FieldName> = {
   name: 'patientName', species: 'species', breed: 'breed', birthDate: 'birthDate', weightKg: 'weightKg',
 };
 
 const opt = (s: string) => (s.trim() === '' ? undefined : s.trim());
-const ownerKey = (v: RegistrationValues) => JSON.stringify([v.ownerName.trim(), v.phone.trim(), v.email.trim()]);
+const ownerKey = (v: RegistrationValues) => JSON.stringify([v.ownerName.trim(), v.phone.trim(), v.email.trim(), v.country.trim().toUpperCase()]);
 
 export function RegisterPatient() {
   const [values, setValues] = useState<RegistrationValues>(emptyValues);
@@ -53,7 +53,7 @@ export function RegisterPatient() {
     try {
       const key = ownerKey(values);
       if (!createdOwner.current || createdOwner.current.key !== key) {
-        const owner = await createOwner({ name: values.ownerName.trim(), phone: opt(values.phone), email: opt(values.email) });
+        const owner = await createOwner({ name: values.ownerName.trim(), phone: opt(values.phone), email: opt(values.email), country: opt(values.country)?.toUpperCase() });
         createdOwner.current = { id: owner.id, key };
       }
       stage = 'patient';
@@ -125,7 +125,7 @@ export function RegisterPatient() {
       );
     } else {
       const type = name === 'email' ? 'email' : name === 'birthDate' ? 'date' : name === 'weightKg' ? 'number' : 'text';
-      const extra = name === 'birthDate' ? { max: todayIso() } : name === 'weightKg' ? { step: 'any' } : {};
+      const extra = name === 'country' ? { placeholder: 'NL', maxLength: 2 } : name === 'birthDate' ? { max: todayIso() } : name === 'weightKg' ? { step: 'any' } : {};
       control = (
         <input {...common} ref={common.ref as (el: HTMLInputElement | null) => void} type={type} {...extra} onChange={onChange} />
       );
@@ -148,6 +148,7 @@ export function RegisterPatient() {
         <fieldset><legend>Patient</legend>
           {(['patientName', 'species', 'breed', 'birthDate', 'weightKg'] as FieldName[]).map(field)}
         </fieldset>
+        <fieldset><legend>Owner country</legend>{field('country')}</fieldset>
         <button type="submit" disabled={submitting}>Register patient</button>{' '}
         <Link to="/patients">Cancel</Link>
       </form>

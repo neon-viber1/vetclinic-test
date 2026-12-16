@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 export const SPECIES = ['dog', 'cat', 'rabbit', 'bird', 'other'] as const;
 export type Species = (typeof SPECIES)[number];
 
-export interface Owner { id: string; name: string; phone?: string; email?: string }
+export interface Owner { id: string; name: string; phone?: string; email?: string; country: string }
 export interface Patient {
   id: string;
   ownerId: string;
@@ -12,6 +12,7 @@ export interface Patient {
   breed?: string;
   birthDate?: string;
   weightKg?: number;
+  createdAt: string;
 }
 export const APPOINTMENT_STATUSES = ['scheduled', 'completed', 'cancelled'] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
@@ -39,6 +40,7 @@ export interface VisitNote {
   objective: string;
   assessment: string;
   plan: string;
+  weightKg?: number;
 }
 export interface Vaccination {
   id: string;

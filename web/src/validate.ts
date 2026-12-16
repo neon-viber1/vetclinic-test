@@ -4,6 +4,7 @@ export interface RegistrationValues {
   ownerName: string;
   phone: string;
   email: string;
+  country: string;
   patientName: string;
   species: string;
   breed: string;
@@ -16,11 +17,11 @@ export type Errors = Partial<Record<FieldName, string>>;
 
 // Display order; the first invalid field in this order receives focus.
 export const FIELD_ORDER: FieldName[] = [
-  'ownerName', 'phone', 'email', 'patientName', 'species', 'breed', 'birthDate', 'weightKg',
+  'ownerName', 'phone', 'email', 'patientName', 'species', 'breed', 'birthDate', 'weightKg', 'country',
 ];
 
 export const emptyValues: RegistrationValues = {
-  ownerName: '', phone: '', email: '', patientName: '', species: '', breed: '', birthDate: '', weightKg: '',
+  ownerName: '', phone: '', email: '', country: '', patientName: '', species: '', breed: '', birthDate: '', weightKg: '',
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +35,8 @@ export function validateRegistration(v: RegistrationValues, now = new Date()): E
   if (v.ownerName.trim() === '') errors.ownerName = 'name is required';
   const email = v.email.trim();
   if (email !== '' && !EMAIL.test(email)) errors.email = 'email must be a valid email address';
+  const country = v.country.trim();
+  if (country !== '' && !/^[A-Za-z]{2}$/.test(country)) errors.country = 'country must be a 2-letter ISO country code';
   if (v.patientName.trim() === '') errors.patientName = 'name is required';
   if (!(SPECIES as readonly string[]).includes(v.species)) {
     errors.species = `species must be one of ${SPECIES.join(', ')}`;

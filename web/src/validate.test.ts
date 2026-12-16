@@ -14,6 +14,13 @@ describe('validateRegistration', () => {
   it('rejects whitespace-only names', () => {
     expect(validateRegistration({ ...ok, ownerName: '  ' }, now).ownerName).toBeTruthy();
   });
+  it('validates country as an optional 2-letter code', () => {
+    expect(validateRegistration({ ...ok, country: '' }, now).country).toBeUndefined();
+    expect(validateRegistration({ ...ok, country: 'us' }, now).country).toBeUndefined();
+    for (const c of ['USA', '1A', 'U']) {
+      expect(validateRegistration({ ...ok, country: c }, now).country).toBe('country must be a 2-letter ISO country code');
+    }
+  });
   it('validates email only when present', () => {
     expect(validateRegistration({ ...ok, email: 'x' }, now).email).toBe('email must be a valid email address');
     expect(validateRegistration({ ...ok, email: 'a@b.co' }, now).email).toBeUndefined();

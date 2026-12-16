@@ -63,7 +63,11 @@ Front desk staff can register a new patient and owner at `/patients/new` (the "R
 
 ## Visit notes
 
-The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept.
+The patient detail page (`/patients/:id`) has a "Visit notes" section. Notes are listed newest first with date, vet and the Plan text; "Expand" shows the full Subjective, Objective, Assessment and Plan. Below the list, the patient's appointments show an "Add note" button when they are scheduled or completed and have no note yet. The form has four text areas with an N/4000 counter each, and Save stays disabled until all four contain non-blank text. After saving, the note appears at the top without a page reload and the appointment is shown as completed. "Edit" opens the note in the same form; edited notes show an "edited" label. API errors on save are shown in an alert and the entered text is kept. The form also has an optional "Weight (kg), optional" field (a positive number) that feeds the weight history chart; editing a note keeps its weight unless the field is emptied.
+
+## Weight history
+
+The patient detail page (`/patients/:id`) has a "Weight history" chart (inline SVG with axes, gridlines, markers and a values table). Weights are stored and returned by the API in kilograms only (patient `weightKg`, visit note `weightKg`; patients also carry a `createdAt` timestamp). The chart shows pounds for owners whose `country` is `US` and kilograms for all other owners. The first point is the weight given at registration (dated by the patient's `createdAt`); later points come from visit notes that carry a `weightKg`, in date order. A patient with neither a registration weight nor weighed visits shows "No weight recorded yet".
 
 ## Vaccination records
 
@@ -101,7 +105,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 
 | Method | Path | Description |
 | --- | --- | --- |
-| POST | `/api/owners` | Create an owner `{name, phone?, email?}` (`name` required, `email` must be valid) |
+| POST | `/api/owners` | Create an owner `{name, phone?, email?, country?}` (`name` required, `email` must be valid; `country` is an ISO 3166-1 alpha-2 code, case-insensitive, stored upper-case, default `NL`; anything else returns 400 with field `country`) |
 | POST | `/api/patients` | Create a patient `{ownerId, name, species, breed?, birthDate?, weightKg?}`; species is one of dog, cat, rabbit, bird, other; unknown `ownerId` returns 404 |
 | GET | `/api/patients?q=` | List patients (each with `ownerName`); `q` is a case-insensitive substring match on patient or owner name |
 | GET | `/api/patients/:id` | Patient with embedded `owner`; 404 if unknown |
@@ -111,10 +115,10 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | POST | `/api/appointments` | Create an appointment `{patientId, vetId, start, durationMinutes, reason}`; status is always `scheduled` |
 | GET | `/api/appointments?from=&to=&vetId=&status=` | List appointments sorted by `start`; `from`/`to` are inclusive |
 | PATCH | `/api/appointments/:id/status` | Set status `{status}` to scheduled, completed or cancelled |
+| POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan, weightKg?}` (201; `weightKg` is optional and must be a positive number); marks the appointment completed |
+| PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt`. An omitted `weightKg` keeps the stored weight; `weightKg: null` clears it |
 | POST | `/api/appointments/:id/cancel` | Cancel a scheduled appointment `{role?: 'staff'\|'client', reason?}`; the notice is always measured against the server clock (any other body field is ignored). 422 `cancellation_too_late` for a client less than 2 hours before the start; 400 when `reason` is blank and the start is 24 hours or more ahead; 409 when not `scheduled`. Less than 24 hours ahead sets `lateCancellationFee: true`; the trimmed reason is stored as `cancelReason` and the time as `cancelledAt` |
 | POST | `/api/appointments/:id/reschedule` | Move a scheduled appointment `{start, vetId?}` in place (same id) with the same clinic-hours (422) and vet-overlap (409, ignoring itself) rules as booking; 404 unknown appointment or vet, 409 not `scheduled` |
-| POST | `/api/appointments/:id/note` | Record a visit note `{subjective, objective, assessment, plan}` (201); marks the appointment completed |
-| PUT | `/api/appointments/:id/note` | Edit the visit note (same fields); sets `updatedAt` |
 | GET | `/api/patients/:id/notes` | All visit notes of a patient, newest first |
 | POST | `/api/patients/:id/vaccinations` | Record a vaccination `{vaccine, givenDate, nextDueDate?, vetId?, notes?}` (201, with computed `overdue`); `givenDate` is a real `YYYY-MM-DD` date not after today's clinic date, `nextDueDate` not before `givenDate`; 400 validation, 404 unknown patient |
 | GET | `/api/patients/:id/vaccinations` | Vaccinations of a patient sorted by `nextDueDate` ascending (none last), then `givenDate` descending, each with an `overdue` boolean; 404 unknown patient |
@@ -122,7 +126,7 @@ Seed data (5 owners, 8 patients) is loaded when the API server starts; `buildApp
 | GET | `/api/reminders?withinHours=` | Scheduled appointments starting within the next `withinHours` hours (positive integer, default 48, max 168; measured from the request time), soonest first, each `{appointmentId, start, vetId, calledAt, patient: {id, name}, owner: {id, name, phone, email}}` (`calledAt` is an ISO timestamp or `null`); `phone`/`email` are `null` when not on file; 400 for an invalid `withinHours` |
 | POST | `/api/reminders/:appointmentId/called` | Mark a reminder as called; idempotent (the first `calledAt` is kept), returns `{appointmentId, calledAt}`; 404 unknown appointment, 409 appointment not `scheduled` |
 
-Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes and vaccinations.
+Visit notes: `{id, appointmentId, patientId, vetId, createdAt, updatedAt?, subjective, objective, assessment, plan, weightKg?}`; `patientId` and `vetId` come from the appointment. All four text fields are required, at most 4000 characters. Status codes: 400 validation, 404 unknown appointment or patient (or PUT without an existing note), 409 a second POST for the same appointment. Deleting a patient also deletes its notes and vaccinations.
 
 Appointments: `start` is an ISO 8601 date-time that must carry `Z` or an offset (e.g. `2030-01-07T09:00:00+01:00`). Status codes: 400 validation, 404 unknown patient, vet or appointment, 422 `start` outside clinic hours (Monday-Saturday 08:00-18:00 Europe/Amsterdam; only the start is checked), 409 the vet has a non-cancelled overlapping appointment (back-to-back is allowed), or a completed appointment is set back to scheduled, or a cancelled appointment is rescheduled into an overlap.
 

@@ -20,7 +20,7 @@ async function send<T>(method: 'POST' | 'PUT', url: string, body: unknown): Prom
 
 const post = <T>(url: string, body: unknown) => send<T>('POST', url, body);
 
-export interface OwnerBody { name: string; phone?: string; email?: string }
+export interface OwnerBody { name: string; phone?: string; email?: string; country?: string }
 export interface PatientBody {
   ownerId: string; name: string; species: string; breed?: string; birthDate?: string; weightKg?: number;
 }
@@ -46,7 +46,7 @@ export async function fetchPatients(q: string, signal?: AbortSignal): Promise<Pa
   return (await res.json()) as PatientRow[];
 }
 
-export interface Owner { id: string; name: string; phone?: string; email?: string }
+export interface Owner { id: string; name: string; phone?: string; email?: string; country?: string }
 export interface PatientDetail {
   id: string;
   ownerId: string;
@@ -55,6 +55,7 @@ export interface PatientDetail {
   breed?: string;
   birthDate?: string;
   weightKg?: number;
+  createdAt: string;
   owner?: Owner;
 }
 export interface VisitNote {
@@ -68,6 +69,7 @@ export interface VisitNote {
   objective: string;
   assessment: string;
   plan: string;
+  weightKg?: number;
 }
 
 export class NotFoundError extends Error {}
@@ -85,7 +87,7 @@ export async function fetchPatientNotes(id: string, signal?: AbortSignal): Promi
   return (await res.json()) as VisitNote[];
 }
 
-export interface NoteBody { subjective: string; objective: string; assessment: string; plan: string }
+export interface NoteBody { subjective: string; objective: string; assessment: string; plan: string; weightKg?: number | null }
 export interface PatientAppointment { id: string; patientId: string; vetId: string; start: string; durationMinutes: number; reason: string; status: string }
 export interface Vet { id: string; name: string }
 

@@ -9,9 +9,9 @@ const FIELDS = ['subjective', 'objective', 'assessment', 'plan'] as const;
 
 beforeEach(() => {
   resetStore();
-  store.owners.push({ id: 'o1', name: 'Owner' });
-  store.patients.push({ id: 'p1', ownerId: 'o1', name: 'Rex', species: 'dog' });
-  store.patients.push({ id: 'p2', ownerId: 'o1', name: 'Tom', species: 'cat' });
+  store.owners.push({ id: 'o1', name: 'Owner', country: 'NL' });
+  store.patients.push({ id: 'p1', ownerId: 'o1', name: 'Rex', species: 'dog', createdAt: '2020-01-01T00:00:00.000Z' });
+  store.patients.push({ id: 'p2', ownerId: 'o1', name: 'Tom', species: 'cat', createdAt: '2020-01-01T00:00:00.000Z' });
 });
 
 async function appt(o: Record<string, unknown> = {}): Promise<string> {
@@ -146,5 +146,37 @@ describe('lifetime', () => {
     expect(store.notes.map((n) => n.id)).toEqual(['k']);
     resetStore();
     expect(store.notes).toHaveLength(0);
+  });
+});
+
+describe('note weightKg', () => {
+  it('is optional, stored in kg and returned by the patient notes list', async () => {
+    const a = await appt();
+    const res = await post(a, { ...text, weightKg: 12.5 });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().weightKg).toBe(12.5);
+    expect((await notes('p1')).json()[0].weightKg).toBe(12.5);
+    const b = await appt({ start: `${MON}T10:00:00+01:00` });
+    expect((await post(b)).json()).not.toHaveProperty('weightKg');
+  });
+  it.each([0, -1, '3', [], true])('rejects %j on POST and PUT', async (weightKg) => {
+    const a = await appt();
+    const res = await post(a, { ...text, weightKg });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ field: 'weightKg', message: 'weightKg must be a positive number' });
+    await post(a);
+    const p = await put(a, { ...text, weightKg });
+    expect(p.statusCode).toBe(400);
+    expect(p.json().field).toBe('weightKg');
+  });
+  it('PUT updates and clears weightKg', async () => {
+    const a = await appt();
+    await post(a, { ...text, weightKg: 5 });
+    expect((await put(a, { ...text, weightKg: 6 })).json().weightKg).toBe(6);
+    // PUT without weightKg (as the note form of older clients sends) keeps the weight
+    expect((await put(a)).json().weightKg).toBe(6);
+    expect((await notes('p1')).json()[0].weightKg).toBe(6);
+    // an explicit null clears it
+    expect((await put(a, { ...text, weightKg: null })).json()).not.toHaveProperty('weightKg');
   });
 });

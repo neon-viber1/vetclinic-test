@@ -35,6 +35,11 @@ fieldset { margin-bottom: 1rem; }
 .error { color: #b00020; margin: 0.25rem 0 0; }
 .confirmation { padding: 0.75rem; border: 1px solid #2e7d32; background: #e8f5e9; max-width: 32rem; }
 input[aria-invalid='true'], select[aria-invalid='true'] { border: 2px solid #b00020; }
+.detail-grid + .card { margin-bottom: 1rem; }
+.weight-chart { display: flex; gap: 1.5rem; align-items: flex-start; flex-wrap: wrap; padding-bottom: 0.5rem; }
+.weight-chart svg { flex: 1 1 360px; min-width: 0; height: auto; }
+.weight-table { border-collapse: collapse; font-size: 0.9rem; }
+.weight-table th, .weight-table td { border-bottom: 1px solid #ddd; padding: 0.15rem 0.75rem; text-align: left; }
 .note-head { margin-bottom: 0.25rem; }
 .edited-label { font-style: italic; color: #555; }
 .note-label { font-weight: bold; }

@@ -74,6 +74,23 @@ describe('VisitNotesSection', () => {
     expect(save).toBeEnabled();
   });
 
+  it('sends the optional weight on create and rejects a non-positive weight', async () => {
+    const fetchMock = vi.fn(() => json(201, note('new', 'a1', { weightKg: 12.5 })));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<Harness notes={[]} appointments={[appt('a1', 'scheduled')]} />);
+    await userEvent.click(screen.getByRole('button', { name: /Add note/ }));
+    for (const l of ['Subjective', 'Objective', 'Assessment', 'Plan']) await userEvent.type(screen.getByLabelText(l), 'x');
+    await userEvent.type(screen.getByLabelText('Weight (kg), optional'), '0');
+    expect(screen.getByText('weightKg must be a positive number')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.clear(screen.getByLabelText('Weight (kg), optional'));
+    await userEvent.type(screen.getByLabelText('Weight (kg), optional'), '12.5');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(body.weightKg).toBe(12.5);
+  });
+
   it('creates a note at the top, marks the appointment completed and removes Add note', async () => {
     const created = note('new', 'a1', { createdAt: '2031-01-01T00:00:00Z' });
     vi.stubGlobal('fetch', vi.fn(() => json(201, created)));
